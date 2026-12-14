@@ -438,6 +438,31 @@ a{color:inherit}
 .dex-cell.locked svg{filter:grayscale(1); opacity:.28}
 .dex-cell.locked b{color:var(--ink-2); opacity:.7}
 .dex-cell.now{border-color:#FFC24A; background:var(--amber-soft); box-shadow:0 0 0 2px rgba(255,194,74,.3) inset}
+/* ── 미션 도감 (Lv.1~10 전체) ────────── */
+.lvlwrap{background:var(--paper); border:1px solid var(--line); border-radius:20px; padding:12px; box-shadow:var(--shadow); margin-top:9px}
+.lvllist{list-style:none; margin:0; padding:0; display:grid; gap:6px}
+.lvl{
+  display:grid; grid-template-columns:54px minmax(0,1fr) auto; align-items:center; gap:8px;
+  padding:7px 8px; border-radius:13px; background:var(--bg); border:1px solid var(--line);
+}
+.lvl .ln{
+  display:grid; place-items:center; min-height:27px; border-radius:9px;
+  font-family:"Jua",sans-serif; font-size:12px; line-height:1; font-variant-numeric:tabular-nums;
+  color:var(--ink-2); background:var(--paper-2); border:1px dashed var(--line);
+}
+.lvl .lt{min-width:0}
+.lvl .lt b{display:block; font-family:"Jua",sans-serif; font-weight:400; font-size:14.5px; line-height:1.2; color:var(--ink); white-space:nowrap; overflow:hidden; text-overflow:ellipsis}
+.lvl .lt i{display:block; font-style:normal; font-size:10px; font-weight:800; line-height:1.3; color:var(--ink-2); margin-top:1px; white-space:nowrap; overflow:hidden; text-overflow:ellipsis}
+.lvl .lb{font-size:9.5px; font-weight:900; line-height:1; padding:4px 7px; border-radius:999px; white-space:nowrap; background:var(--paper-2); color:var(--ink-2); border:1px solid var(--line)}
+.lvl.done .ln{color:#fff; background:var(--au,#8A7AE0); border:0}
+.lvl.done .lb{background:var(--mint-soft); color:var(--mint); border-color:transparent}
+.lvl.now{border-color:#FFC24A; background:var(--amber-soft); box-shadow:0 0 0 2px rgba(255,194,74,.28) inset}
+.lvl.now .ln{background:linear-gradient(150deg,#FFE07A,#FFA92E); color:#3A2400; border:0}
+.lvl.now .lb{background:#5A3B00; color:#FFE9A8; border-color:transparent}
+.lvl.next .lt b{color:var(--ink-2)}
+@media (prefers-color-scheme: dark){
+  .lvl.now .lb{background:#FFE07A; color:#3A2400}
+}
 .boss{
   display:grid; grid-template-columns:auto minmax(0,1fr); gap:9px; align-items:center;
   padding:11px 12px; border-radius:16px;
@@ -724,14 +749,14 @@ a{color:inherit}
 
     <div class="qhead">
       <h2>오늘 할 일</h2>
-      <span class="qcount" id="qCount">0/5</span>
+      <span class="qcount" id="qCount">0/6</span>
     </div>
     <div class="qbar" id="qbar" role="status"></div>
     <div class="qlist" id="dailyList"></div>
 
     <div class="qhead" style="margin-top:4px">
       <h2>이번 주</h2>
-      <span class="qcount" id="wkCount">0/3</span>
+      <span class="qcount" id="wkCount">0/2</span>
     </div>
     <div class="qlist" id="weeklyList"></div>
   </section>
@@ -856,6 +881,13 @@ a{color:inherit}
       </div>
       <div class="dex" id="dex"></div>
     </div>
+    <div class="lvlwrap">
+      <div class="dexhead">
+        <h2>미션 도감</h2>
+        <span id="lvlCount">Lv.1~10 · 지금 Lv.1</span>
+      </div>
+      <ol class="lvllist" id="lvllist"></ol>
+    </div>
     <div class="boss" id="boss">
       <span class="bem" aria-hidden="true">🏆</span>
       <div>
@@ -962,15 +994,17 @@ a{color:inherit}
   var DAILY = [
     { id:"hanbook", c:"mint",  emoji:"📖", name:"한글책 1권",        hint:"이야기책으로" },
     { id:"engbook", c:"blue",  emoji:"🔤", name:"영어책 1권",        hint:"짧아도 OK" },
+    { id:"enghw",   c:"mint",  emoji:"🇺🇸", name:"이폴리 숙제",       hint:"매일 하는 영어 숙제" },
     { id:"math",    c:"amber", emoji:"✏️", name:"수학 1장",          hint:"매일 1장" },
     { id:"meal",    c:"coral", emoji:"🍚", name:"돌아다니지 않고 밥 먹기", hint:"끝까지 앉아서" },
     { id:"hand",    c:"aqua",  emoji:"🧼", name:"손 씻고 옷 갈아입기", hint:"현관 들어오자마자" }
   ];
   var WEEKLY = [
     { id:"diary",   c:"pink",   emoji:"📔", name:"일기 1번",   hint:"내가 고른 날" },
-    { id:"booklog", c:"violet", emoji:"📝", name:"독서록 1번", hint:"읽은 책 하나" },
-    { id:"enghw",   c:"mint",   emoji:"🇬🇧", name:"영어 숙제", hint:"이번 주 숙제" }
+    { id:"booklog", c:"violet", emoji:"📝", name:"독서록 1번", hint:"읽은 책 하나" }
   ];
+  var WEEKLY_ID = {};
+  for (var wi = 0; wi < WEEKLY.length; wi++) WEEKLY_ID[WEEKLY[wi].id] = 1;
   var PRESETS = [
     "피라밍크스 큐브 사기",
     "큐브 책 사기",
@@ -1053,7 +1087,7 @@ a{color:inherit}
         if (k === "siyun.day." + t) todayStamped = true;
         else pastDays++;
       }
-      if (k.indexOf("siyun.wq.") === 0 && v === "1") weeklyDone++;
+      if (k.indexOf("siyun.wq.") === 0 && v === "1" && WEEKLY_ID[k.split(".")[1]] === 1) weeklyDone++;
     });
     var checks = (todayDate() > SEASON_END) ? 0 : dailyDoneCount();
     var exp = pastDays * PTS.day + (todayStamped ? PTS.day : checks * PTS.daily) + weeklyDone * PTS.weekly;
@@ -1413,8 +1447,47 @@ a{color:inherit}
       dex.appendChild(cell);
     });
     $("dexCount").textContent = (st.form + 1) + " / " + MON.length;
+    renderLevels(st);
 
     return st;
+  }
+
+  /* ── 미션 도감: Lv.1~10 전부 ─────────── */
+  function renderLevels(st){
+    var host = $("lvllist");
+    if (!host) return;
+    host.textContent = "";
+    for (var lv = 1; lv <= LV_MAX; lv++){
+      var mon = MON[formOf(lv)];
+      var cls = lv < st.lv ? "done" : (lv === st.lv ? "now" : "next");
+
+      var li = document.createElement("li");
+      li.className = "lvl " + cls;
+
+      var chip = document.createElement("span");
+      chip.className = "ln";
+      chip.textContent = "Lv." + lv;
+      if (lv <= st.lv) chip.style.setProperty("--au", mon.aura);
+
+      var mid = document.createElement("span");
+      mid.className = "lt";
+      var b = document.createElement("b");
+      b.textContent = mon.name;
+      var i = document.createElement("i");
+      if (lv === LV_MAX) i.textContent = "최종 보스 · 2/28 선물 · EXP " + nf(need(lv));
+      else if (FORM_AT.indexOf(lv) > 0) i.textContent = "진화! · 필요 EXP " + nf(need(lv));
+      else if (lv === 1) i.textContent = "출발 · EXP " + nf(need(lv));
+      else i.textContent = "필요 EXP " + nf(need(lv));
+      mid.appendChild(b); mid.appendChild(i);
+
+      var badge = document.createElement("span");
+      badge.className = "lb";
+      badge.textContent = cls === "done" ? "완료" : (cls === "now" ? "지금" : "예정");
+
+      li.appendChild(chip); li.appendChild(mid); li.appendChild(badge);
+      host.appendChild(li);
+    }
+    $("lvlCount").textContent = "Lv.1~10 · 지금 Lv." + st.lv;
   }
 
   /* ── 진화 연출 ───────────────────────── */
@@ -1584,7 +1657,7 @@ a{color:inherit}
     var bar = $("qbar");
     bar.className = "qbar" + (n === DAILY.length ? " done" : "");
     if (n === DAILY.length) bar.textContent = "오늘 다 했어! 스탬프 + 경험치 150 🎉";
-    else if (n === 0) bar.textContent = "오늘 5개 중에 뭐부터 할까?";
+    else if (n === 0) bar.textContent = "오늘 " + DAILY.length + "개 중에 뭐부터 할까?";
     else bar.textContent = (DAILY.length - n) + "개만 더 하면 오늘 스탬프!";
   }
 
