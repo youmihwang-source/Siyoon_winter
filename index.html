@@ -1479,7 +1479,7 @@ a{color:inherit}
       var b = document.createElement("b");
       b.textContent = mon.name;
       var i = document.createElement("i");
-      if (lv === LV_MAX) i.textContent = "최종 보스 · 2/28 선물 · EXP " + nf(need(lv));
+      if (lv === LV_MAX) i.textContent = "최종 보스 · EXP " + nf(need(lv));
       else if (FORM_AT.indexOf(lv) > 0) i.textContent = "진화! · 필요 EXP " + nf(need(lv));
       else if (lv === 1) i.textContent = "출발 · EXP " + nf(need(lv));
       else i.textContent = "필요 EXP " + nf(need(lv));
