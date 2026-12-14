@@ -750,7 +750,7 @@ a{color:inherit}
 
     <div class="qhead">
       <h2>오늘 할 일</h2>
-      <span class="qcount" id="qCount">0/7</span>
+      <span class="qcount" id="qCount">0/8</span>
     </div>
     <div class="qbar" id="qbar" role="status"></div>
     <div class="qlist" id="dailyList"></div>
@@ -857,7 +857,7 @@ a{color:inherit}
           <span class="cp-tag">🏆 2/28 최종</span>
           <span class="cp-lock" id="cpLockF" hidden>🔒 엄마 확인</span>
         </div>
-        <div class="cp-name empty" id="cpNameF">아직 안 정했어요</div>
+        <div class="cp-name" id="cpNameF">포켓몬 1박스</div>
         <button class="cp-edit" type="button" id="cpEditF" aria-expanded="false" aria-controls="cpPanelF">🔒 보상 정하기</button>
         <div class="cp-panel" id="cpPanelF" hidden>
           <div class="presets" id="presetsF"></div>
@@ -994,8 +994,9 @@ a{color:inherit}
   /* ── 퀘스트 데이터 ───────────────────── */
   var DAILY = [
     { id:"hanbook", c:"mint",  emoji:"📖", name:"한글책 1권",        hint:"이야기책으로" },
-    { id:"engbook", c:"blue",  emoji:"🔤", name:"영어책 1권",        hint:"짧아도 OK" },
+    { id:"engbook", c:"blue",  emoji:"📖", name:"영어책 읽고 AR",      hint:"한 권 읽고 AR 퀴즈까지" },
     { id:"enghw",   c:"mint",  emoji:"🇺🇸", name:"이폴리 숙제",       hint:"매일 하는 영어 숙제" },
+    { id:"engtb",   c:"violet", emoji:"📘", name:"영어 숙제(Textbook)", hint:"교재 숙제" },
     { id:"math",    c:"amber", emoji:"✏️", name:"수학 1장",          hint:"매일 1장" },
     { id:"meal",    c:"coral", emoji:"🍚", name:"돌아다니지 않고 밥 먹기", hint:"끝까지 앉아서" },
     { id:"hand",    c:"aqua",  emoji:"🧼", name:"손 씻고 옷 갈아입기", hint:"현관 들어오자마자" },
@@ -1914,7 +1915,16 @@ a{color:inherit}
   }
   function rewardKey(sl){ return "siyun.reward." + sl.store; }
   function bossLevel(){ return LV_MAX; }
+  /* 엄마랑 정한 2/28 최종 보스 선물 — 저장값이 없어도 이걸로 보여 줘요 */
+  var FINAL_REWARD_DEFAULT = "포켓몬 1박스";
+  var FINAL_CLEARED = "__none__";
+  function finalRewardName(){
+    var v = LS.get("siyun.reward.final");
+    if (v === FINAL_CLEARED) return "";
+    return (v && v.trim()) ? v : FINAL_REWARD_DEFAULT;
+  }
   var FINAL_PRESETS = [
+    "포켓몬 1박스",
     "갖고 싶던 장난감 큰 거",
     "레고 큰 세트",
     "큐브 세트",
@@ -1925,7 +1935,7 @@ a{color:inherit}
 
   function renderRewards(){
     RSLOTS.forEach(function(sl){
-      var name = LS.get(rewardKey(sl));
+      var name = (sl.store === "final") ? finalRewardName() : LS.get(rewardKey(sl));
       var el = $("cpName" + sl.id);
       if (!el) return;
       el.className = "cp-name" + (name ? "" : " empty");
@@ -1948,7 +1958,7 @@ a{color:inherit}
     var lv = levelOf(st.exp);
     var bossDone = lv >= bossLevel();
     var claimed = LS.get("siyun.claim.final") === "1";
-    var name = LS.get("siyun.reward.final");
+    var name = finalRewardName();
     btn.classList.remove("on"); btn.classList.remove("got");
     if (claimed){
       btn.textContent = "🏆 최종 선물 받음 ✓" + (name ? " · " + name : "");
@@ -1974,7 +1984,7 @@ a{color:inherit}
 
   $("cpClaimF").addEventListener("click", function(){
     if (this.disabled) return;
-    var name = LS.get("siyun.reward.final");
+    var name = finalRewardName();
     LS.set("siyun.claim.final", "1");
     refresh();
     toast("최종 보스 달성! 🏆", name ? name : "엄마랑 정한 선물을 받아요");
@@ -2002,6 +2012,7 @@ a{color:inherit}
     $("cpSave" + sl.id).addEventListener("click", function(){
       var v = input.value.trim();
       if (v) LS.set(rewardKey(sl), v);
+      else if (sl.store === "final") LS.set(rewardKey(sl), FINAL_CLEARED);
       else LS.del(rewardKey(sl));
       panel.hidden = true;
       refresh();
