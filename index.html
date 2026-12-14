@@ -1883,7 +1883,7 @@ a{color:inherit}
     $("cpEdit" + id).setAttribute("aria-expanded", open ? "true" : "false");
     if (open){
       var sl = slotById(id);
-      $("cpInput" + id).value = (sl ? LS.get(rewardKey(sl)) : "") || "";
+      $("cpInput" + id).value = (sl ? (sl.store === "final" ? finalRewardName() : LS.get(rewardKey(sl))) : "") || "";
       try { panel.scrollIntoView({ behavior:"smooth", block:"nearest" }); } catch(e){}
     }
   }
