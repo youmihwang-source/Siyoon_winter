@@ -2702,7 +2702,7 @@ a{color:inherit}
     wait.forEach(function(r){ waitExp += r.pts; });
     if ($("apSub")) $("apSub").textContent = wait.length
       ? ("승인 대기 " + wait.length + "건 · +" + nf(waitExp) + " EXP")
-      : "오늘 승인 끝! ✅";
+      : (rows.length ? "승인 대기 없음 · 오늘은 끝 ✅" : "승인할 미션 없음");
 
     host.textContent = "";
     if (!rows.length){
