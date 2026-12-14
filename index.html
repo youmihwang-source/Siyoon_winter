@@ -176,6 +176,13 @@ a{color:inherit}
 }
 .stage svg{position:relative; z-index:2; width:118px; height:118px; display:block; filter:drop-shadow(0 8px 14px rgba(0,0,0,.45)); animation:monBob 3.8s ease-in-out infinite}
 @keyframes monBob{0%,100%{transform:translateY(0)}50%{transform:translateY(-6px)}}
+/* 꾸미기 아이템 — 캐릭터와 같은 상자에 겹쳐 그립니다 (앞/뒤 두 겹) */
+.stage .gear{
+  position:absolute; left:50%; top:50%; width:118px; height:118px;
+  margin:-59px 0 0 -59px; z-index:3; pointer-events:none;
+  filter:drop-shadow(0 3px 5px rgba(0,0,0,.28));
+}
+.stage .gear.back{z-index:1}
 .exp{position:relative; z-index:2; margin-top:2px}
 .exp-track{position:relative; height:14px; border-radius:999px; overflow:hidden; background:rgba(255,255,255,.10); box-shadow:inset 0 1px 3px rgba(0,0,0,.45)}
 .exp-pend{
@@ -484,6 +491,48 @@ a{color:inherit}
 .dex-cell.locked svg{filter:grayscale(1); opacity:.28}
 .dex-cell.locked b{color:var(--ink-2); opacity:.7}
 .dex-cell.now{border-color:#FFC24A; background:var(--amber-soft); box-shadow:0 0 0 2px rgba(255,194,74,.3) inset}
+/* ── 꾸미기 스트립 (오늘 화면) ────────── */
+.gearstrip{
+  display:flex; align-items:center; gap:7px; margin-top:8px;
+  padding:8px 10px; border-radius:16px;
+  background:var(--paper); border:1px solid var(--line); box-shadow:var(--shadow);
+}
+.gearstrip .gsh{flex:0 0 auto; font-family:"Jua",sans-serif; font-size:12.5px; color:var(--ink); line-height:1.1}
+.gearstrip .gsh b{display:block; font-family:"Pretendard",sans-serif; font-size:9.5px; font-weight:900; color:var(--ink-2); margin-top:1px; font-variant-numeric:tabular-nums}
+.gsl{display:flex; gap:5px; overflow-x:auto; min-width:0; scrollbar-width:none; -webkit-overflow-scrolling:touch}
+.gsl::-webkit-scrollbar{display:none}
+.gchip{
+  flex:0 0 auto; display:inline-flex; align-items:center; gap:3px;
+  padding:6px 9px; border-radius:999px; border:1px dashed var(--line);
+  background:var(--bg); font-size:11px; font-weight:800; color:var(--ink-2); white-space:nowrap;
+  transition:background .15s ease, border-color .15s ease, transform .12s ease;
+}
+.gchip .ge{font-size:13px; line-height:1}
+.gchip.on{background:var(--amber-soft); border:1px solid #FFC24A; color:#6E4200; box-shadow:0 2px 8px rgba(255,194,74,.26)}
+.gchip:active{transform:scale(.96)}
+.gmore{flex:0 0 auto; font-size:11px; font-weight:900; color:var(--mint); padding:6px 2px 6px 4px}
+
+/* ── 아이템 도감 ─────────────────────── */
+.gearwrap{background:var(--paper); border:1px solid var(--line); border-radius:20px; padding:12px; box-shadow:var(--shadow)}
+.gearhint{margin:0 0 9px; font-size:10.5px; font-weight:700; line-height:1.5; color:var(--ink-2); word-break:keep-all}
+.gearhint b{color:var(--ink); font-weight:800}
+.geargrid{display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); gap:7px}
+.gitem{
+  display:flex; flex-direction:column; align-items:center; gap:3px;
+  padding:7px 5px 8px; border-radius:14px; text-align:center;
+  background:var(--bg); border:1px solid var(--line);
+  transition:transform .12s ease, background .15s ease, border-color .15s ease;
+}
+.gitem:active{transform:scale(.96)}
+.gitem .gp{display:block; width:100%; max-width:56px}
+.gitem .gp svg{width:100%; height:auto; display:block}
+.gitem b{font-size:9.5px; font-weight:800; color:var(--ink); line-height:1.2; word-break:keep-all}
+.gitem i{font-style:normal; font-size:8.5px; font-weight:800; color:var(--ink-2); line-height:1.2; font-variant-numeric:tabular-nums; word-break:keep-all}
+.gitem .gs{font-size:8.5px; font-weight:900; line-height:1; padding:4px 7px; border-radius:999px; background:var(--paper-2); border:1px solid var(--line); color:var(--ink-2); white-space:nowrap}
+.gitem.on{border-color:#FFC24A; background:var(--amber-soft); box-shadow:0 0 0 2px rgba(255,194,74,.24) inset}
+.gitem.on .gs{background:linear-gradient(150deg,#FFE07A,#FFA92E); color:#3A2400; border-color:transparent}
+.gitem.locked .gp svg{filter:grayscale(1); opacity:.28}
+.gitem.locked b{color:var(--ink-2); opacity:.85}
 /* ── 미션 도감 (Lv.1~10 전체) ────────── */
 .lvlwrap{background:var(--paper); border:1px solid var(--line); border-radius:20px; padding:12px; box-shadow:var(--shadow); margin-top:9px}
 .lvllist{list-style:none; margin:0; padding:0; display:grid; gap:6px}
@@ -741,6 +790,7 @@ a{color:inherit}
   .qrow{min-height:72px}
   .stage{height:140px}
   .stage svg{width:146px; height:146px}
+  .stage .gear{width:146px; height:146px; margin:-73px 0 0 -73px}
   .champ-name{font-size:23px}
 }
 </style>
@@ -787,6 +837,12 @@ a{color:inherit}
         <p class="exp-lock" id="expLock">🔒 엄마가 확인하고 승인하면 레벨업 &amp; 새 캐릭터가 열려요!</p>
       </div>
     </article>
+
+    <div class="gearstrip" id="gearStrip" hidden>
+      <div class="gsh">🎨 꾸미기<b id="gearStripCount">0 착용</b></div>
+      <div class="gsl" id="gearStripList"></div>
+      <button class="gmore" type="button" id="gearMore" aria-label="아이템 도감 열기">도감 ›</button>
+    </div>
 
     <div class="pledge">
       <span class="pk" aria-hidden="true">🤙</span>
@@ -927,6 +983,14 @@ a{color:inherit}
         <span id="dexCount">1 / 6</span>
       </div>
       <div class="dex" id="dex"></div>
+    </div>
+    <div class="gearwrap" style="margin-top:9px">
+      <div class="dexhead">
+        <h2>아이템 도감</h2>
+        <span id="gearCount">0 / 6 보유</span>
+      </div>
+      <p class="gearhint">레벨이 오르면 열리는 액세서리야. <b>열린 아이템을 누르면 바로 착용</b>되고, 여러 개를 같이 쓸 수 있어! (모자·왕관처럼 같은 자리는 하나만)</p>
+      <div class="geargrid" id="gearGrid"></div>
     </div>
     <div class="lvlwrap">
       <div class="dexhead">
@@ -1657,7 +1721,7 @@ a{color:inherit}
     $("champName").textContent = mon.name;
     $("champTag").textContent = finalForm ? "최종 보스" : mon.tag;
     $("statLv").textContent = String(st.lv);
-    $("stage").innerHTML = mon.svg;
+    $("stage").innerHTML = gearSvg("back", st) + mon.svg + gearSvg("front", st);
 
     var pend = st.stats.pending || 0;
     $("expFill").style.width = st.pct + "%";
@@ -1707,6 +1771,284 @@ a{color:inherit}
     renderLevels(st);
 
     return st;
+  }
+
+  /* ══ 꾸미기 아이템 ════════════════════
+     레벨이 오르면 열리는 액세서리. 캐릭터 SVG는 그대로 두고 위에 겹쳐 그립니다.
+     캐릭터마다 머리·얼굴 위치가 달라서 아래 표(GANCHOR)가 자리를 잡아 줍니다.
+       hx,hy,hs = 모자·왕관이 앉는 자리와 크기
+       fx,fy,fs = 선글라스가 놓이는 눈 자리
+       nx,ny,ns = 목도리가 감기는 목 자리
+       cx,cy,cs = 망토가 걸리는 어깨 자리
+       kx,ky,kr,ks = 손에 드는 도깨비 방망이 자리와 기울기
+     저장: siyun.gear.<id> = "1"   (클라우드 동기화에 그대로 실립니다)
+     새 아이템 알림: gearSeen      (siyun. 밖의 키 → 기기마다 한 번만 알려 줍니다)
+  ───────────────────────────────────── */
+  var GANCHOR = [
+    /* 0 불씨알     */ { hx:100, hy:46, hs:1.00, fx:100, fy:104, fs:0.95, nx:100, ny:132, ns:1.00, cx:100, cy:108, cs:1.00, kx:168, ky:152, kr:-24, ks:0.92 },
+    /* 1 불콩       */ { hx:100, hy:36, hs:1.00, fx:100, fy:78,  fs:1.00, nx:100, ny:132, ns:1.02, cx:100, cy:112, cs:1.00, kx:170, ky:154, kr:-24, ks:0.94 },
+    /* 2 불꽃꼬마   */ { hx:100, hy:40, hs:0.96, fx:100, fy:82,  fs:0.98, nx:100, ny:130, ns:0.98, cx:100, cy:110, cs:1.00, kx:172, ky:154, kr:-24, ks:0.94 },
+    /* 3 번개발톱   */ { hx:158, hy:58, hs:0.60, fx:161, fy:73,  fs:0.55, nx:156, ny:106, ns:0.58, cx:100, cy:112, cs:0.72, kx:38,  ky:152, kr:24,  ks:0.70 },
+    /* 4 화염수호자 */ { hx:100, hy:30, hs:0.92, fx:100, fy:67,  fs:0.92, nx:100, ny:88,  ns:0.98, cx:100, cy:100, cs:1.00, kx:172, ky:154, kr:-24, ks:0.92 },
+    /* 5 썬더윙기사 */ { hx:100, hy:32, hs:0.76, fx:100, fy:60,  fs:0.76, nx:100, ny:80,  ns:0.82, cx:100, cy:96,  cs:0.95, kx:176, ky:152, kr:-26, ks:0.80 },
+    /* 6 별빛드래곤 */ { hx:100, hy:44, hs:0.88, fx:100, fy:82,  fs:0.88, nx:100, ny:118, ns:0.94, cx:100, cy:108, cs:0.95, kx:172, ky:154, kr:-24, ks:0.90 },
+    /* 7 골드아머   */ { hx:100, hy:36, hs:0.82, fx:100, fy:69,  fs:0.82, nx:100, ny:90,  ns:0.88, cx:100, cy:100, cs:0.95, kx:174, ky:154, kr:-24, ks:0.88 },
+    /* 8 로열피닉스 */ { hx:100, hy:50, hs:0.78, fx:100, fy:78,  fs:0.74, nx:100, ny:110, ns:0.82, cx:100, cy:110, cs:0.90, kx:172, ky:154, kr:-26, ks:0.84 },
+    /* 9 드래곤마스터 */ { hx:100, hy:28, hs:0.80, fx:100, fy:67, fs:0.76, nx:100, ny:88, ns:0.82, cx:100, cy:94, cs:0.90, kx:34, ky:152, kr:26, ks:0.84 }
+  ];
+
+  /* 색·반짝이 조각들 */
+  var GEAR_GOLD = "#FFD24A", GEAR_GOLD_D = "#8A5A00";
+  function starPath(cx, cy, r){
+    var s = "";
+    for (var i = 0; i < 10; i++){
+      var ang = -Math.PI / 2 + i * Math.PI / 5;
+      var rr = (i % 2 === 0) ? r : r * 0.44;
+      s += (i ? " L" : "M") + (cx + Math.cos(ang) * rr).toFixed(1) + " " + (cy + Math.sin(ang) * rr).toFixed(1);
+    }
+    return s + " Z";
+  }
+
+  function artHat(){
+    return '<path d="M-36 -2 C -31 -26 -17 -44 3 -58 C 15 -44 27 -24 32 -2 Z" fill="url(#gf_hat)" stroke="#2A1A5E" stroke-width="3.2" stroke-linejoin="round"/>' +
+      '<path d="M-7 -48 C -13 -32 -15 -16 -14 -4 L-4 -4 C -6 -18 -5 -34 1 -46 Z" fill="#FFFFFF" opacity=".18"/>' +
+      '<ellipse cx="0" cy="0" rx="39" ry="12" fill="url(#gf_hatb)" stroke="#2A1A5E" stroke-width="3.2"/>' +
+      '<path d="M-31 -8 C -18 -13 18 -13 31 -8 L31 2 C 18 7 -18 7 -31 2 Z" fill="' + GEAR_GOLD + '" stroke="' + GEAR_GOLD_D + '" stroke-width="1.6"/>' +
+      '<path d="' + starPath(9, -33, 10) + '" fill="#FFF0B0" stroke="' + GEAR_GOLD_D + '" stroke-width="1.2" stroke-linejoin="round"/>' +
+      '<circle cx="-15" cy="-40" r="2.4" fill="#FFE9A8"/><circle cx="-22" cy="-22" r="1.8" fill="#FFE9A8"/>';
+  }
+
+  function artClub(){
+    return '<path d="M-7 6 L-7 -34 C -7 -42 7 -42 7 -34 L7 6 Z" fill="url(#gf_wood)" stroke="#5A2E0C" stroke-width="2.6" stroke-linejoin="round"/>' +
+      '<g fill="#C98508" stroke="#5A2E0C" stroke-width="1.2" stroke-linejoin="round">' +
+        '<path d="M-15 -79 L-32 -90 L-23 -70 Z"/><path d="M15 -79 L32 -90 L23 -70 Z"/>' +
+        '<path d="M-20 -58 L-35 -54 L-21 -47 Z"/><path d="M20 -58 L35 -54 L21 -47 Z"/>' +
+      '</g>' +
+      '<ellipse cx="0" cy="-64" rx="22" ry="27" fill="url(#gf_wood)" stroke="#5A2E0C" stroke-width="2.8"/>' +
+      '<g fill="none" stroke="#DCA06A" stroke-width="2.2" stroke-linecap="round" opacity=".55">' +
+        '<path d="M-13 -72 C -6 -68 4 -70 9 -77"/><path d="M-12 -50 C -4 -48 4 -50 10 -55"/>' +
+      '</g>' +
+      '<g fill="' + GEAR_GOLD + '" stroke="' + GEAR_GOLD_D + '" stroke-width="1.2" stroke-linejoin="round">' +
+        '<path d="' + starPath(0, -86, 8) + '"/>' +
+        '<path d="' + starPath(-13, -61, 6) + '"/>' +
+        '<path d="' + starPath(12, -55, 5.5) + '"/>' +
+      '</g>' +
+      '<path d="M-8 -34 C -18 -38 -25 -33 -27 -27 C -18 -25 -12 -27 -7 -29 Z" fill="#E0342E" stroke="#8A1020" stroke-width="1.6" stroke-linejoin="round"/>' +
+      '<path d="M7 -33 L16 -26 L9 -19 Z" fill="#E0342E" stroke="#8A1020" stroke-width="1.4" stroke-linejoin="round"/>';
+  }
+
+  function artGlasses(){
+    return '<path d="M-40 -9 L-30 -13 M40 -9 L30 -13" fill="none" stroke="#0E1628" stroke-width="3.4" stroke-linecap="round"/>' +
+      '<rect x="-36" y="-13" width="32" height="24" rx="11" fill="#101A2E" stroke="#05090F" stroke-width="2.6"/>' +
+      '<rect x="4" y="-13" width="32" height="24" rx="11" fill="#101A2E" stroke="#05090F" stroke-width="2.6"/>' +
+      '<path d="M-4 -5 q4 -4 8 0" fill="none" stroke="#05090F" stroke-width="3"/>' +
+      '<path d="M-30 -7 l9 -4" fill="none" stroke="#9FD8FF" stroke-width="3" stroke-linecap="round" opacity=".85"/>' +
+      '<path d="M10 -7 l9 -4" fill="none" stroke="#9FD8FF" stroke-width="3" stroke-linecap="round" opacity=".85"/>';
+  }
+
+  function artScarf(){
+    return '<path d="M-23 -2 C -27 12 -29 24 -32 36 C -22 39 -12 36 -8 29 C -14 19 -16 8 -15 -2 Z" fill="url(#gf_red2)" stroke="#8A1020" stroke-width="2.4" stroke-linejoin="round"/>' +
+      '<g fill="none" stroke="#8A1020" stroke-width="2.2" stroke-linecap="round" opacity=".55">' +
+        '<path d="M-29 34 l-3 9"/><path d="M-22 36 l-2 9"/><path d="M-15 36 l-1 9"/>' +
+      '</g>' +
+      '<path d="M-34 -9 C -23 -16 23 -16 34 -9 C 35 2 21 9 0 9 C -21 9 -35 2 -34 -9 Z" fill="url(#gf_red)" stroke="#8A1020" stroke-width="2.8"/>' +
+      '<path d="M-30 -6 C -17 -12 17 -12 30 -6" fill="none" stroke="#FFA08A" stroke-width="2" opacity=".5"/>' +
+      '<path d="M-28 2 C -15 7 15 7 28 2" fill="none" stroke="#7A0A1C" stroke-width="1.6" opacity=".28"/>' +
+      '<path d="M17 -14 C 24 -17 32 -13 33 -7 C 30 1 20 4 14 0 C 10 -6 12 -12 17 -14 Z" fill="url(#gf_red2)" stroke="#8A1020" stroke-width="2.2"/>';
+  }
+
+  function artCape(){
+    return '<path d="M0 -10 C -14 -12 -26 -6 -32 6 C -42 26 -50 56 -54 88 C -44 81 -34 84 -22 87 C -13 89 -6 87 0 91 C 6 87 13 89 22 87 C 34 84 44 81 54 88 C 50 56 42 26 32 6 C 26 -6 14 -12 0 -10 Z" fill="url(#gf_cape)" stroke="#1B1446" stroke-width="2.6" stroke-linejoin="round"/>' +
+      '<path d="M0 -10 C -14 -13 -26 -4 -34 12" fill="none" stroke="#9E8BFF" stroke-width="2" opacity=".42"/>' +
+      '<path d="M0 -10 C 14 -13 26 -4 34 12" fill="none" stroke="#9E8BFF" stroke-width="2" opacity=".42"/>' +
+      '<g fill="#FFE9A8" stroke="#B2740A" stroke-width=".9">' +
+        '<path d="' + starPath(-42, 30, 5.4) + '"/>' +
+        '<path d="' + starPath(43, 37, 4.6) + '"/>' +
+        '<path d="' + starPath(-45, 61, 3.6) + '"/>' +
+        '<path d="' + starPath(45, 65, 3.4) + '"/>' +
+      '</g>' +
+      '<circle cx="-34" cy="74" r="2" fill="#BFF7FF"/><circle cx="32" cy="76" r="1.8" fill="#BFF7FF"/>';
+  }
+
+  function artCrown(){
+    return '<path d="M-33 4 L-33 -26 L-18 -8 L0 -36 L18 -8 L33 -26 L33 4 Z" fill="url(#gf_gold)" stroke="' + GEAR_GOLD_D + '" stroke-width="2.8" stroke-linejoin="round"/>' +
+      '<rect x="-35" y="1" width="70" height="14" rx="6" fill="url(#gf_gold)" stroke="' + GEAR_GOLD_D + '" stroke-width="2.6"/>' +
+      '<path d="M-18 -6 L18 -6" fill="none" stroke="#FFF6CC" stroke-width="2.2" opacity=".55"/>' +
+      '<circle cx="0" cy="8" r="4.4" fill="#E0346E" stroke="#7A0A22" stroke-width="1.4"/>' +
+      '<circle cx="-21" cy="8" r="3.4" fill="#4FB3FF" stroke="#0A4A7A" stroke-width="1.3"/>' +
+      '<circle cx="21" cy="8" r="3.4" fill="#4FB3FF" stroke="#0A4A7A" stroke-width="1.3"/>' +
+      '<circle cx="0" cy="-38" r="4.6" fill="#FFF3B8" stroke="' + GEAR_GOLD_D + '" stroke-width="1.4"/>' +
+      '<circle cx="-33" cy="-28" r="4" fill="#FFF3B8" stroke="' + GEAR_GOLD_D + '" stroke-width="1.3"/>' +
+      '<circle cx="33" cy="-28" r="4" fill="#FFF3B8" stroke="' + GEAR_GOLD_D + '" stroke-width="1.3"/>';
+  }
+
+  /* 그리기용 그라데이션 — svg마다 앞머리를 바꿔 넣어 id가 겹치지 않게 합니다 */
+  var GEAR_DEFS = '<defs>' +
+    '<linearGradient id="gf_hat" x1="0" y1="0" x2=".35" y2="1"><stop offset="0" stop-color="#9B7BFF"/><stop offset=".55" stop-color="#6B45E6"/><stop offset="1" stop-color="#3E1E9E"/></linearGradient>' +
+    '<linearGradient id="gf_hatb" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#7B5CFF"/><stop offset="1" stop-color="#3A1C90"/></linearGradient>' +
+    '<linearGradient id="gf_wood" x1=".2" y1="0" x2=".8" y2="1"><stop offset="0" stop-color="#DCA06A"/><stop offset=".5" stop-color="#B4692A"/><stop offset="1" stop-color="#7A3E12"/></linearGradient>' +
+    '<linearGradient id="gf_red" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#FF7A62"/><stop offset="1" stop-color="#C21E32"/></linearGradient>' +
+    '<linearGradient id="gf_red2" x1="0" y1="0" x2="1" y2=".4"><stop offset="0" stop-color="#F0503F"/><stop offset="1" stop-color="#A81528"/></linearGradient>' +
+    '<linearGradient id="gf_gold" x1=".2" y1="0" x2=".8" y2="1"><stop offset="0" stop-color="#FFF6CC"/><stop offset=".45" stop-color="#FFD24A"/><stop offset="1" stop-color="#DE8609"/></linearGradient>' +
+    '<linearGradient id="gf_cape" x1=".2" y1="0" x2=".8" y2="1"><stop offset="0" stop-color="#6A5BFF"/><stop offset=".55" stop-color="#3A2CA8"/><stop offset="1" stop-color="#1B1446"/></linearGradient>' +
+    '</defs>';
+
+  /* 아이템 6종 — 자리(slot)가 같은 아이템은 하나만 쓸 수 있어요 */
+  var GEAR = [
+    { id:"hat", emoji:"🎩", name:"마법사 모자", slot:"head", art:artHat, pv:{ cx:0, cy:-24, k:1.85, }, need:"exp", at:100, how:"EXP 100 달성",
+      place:function(a){ return "translate(" + a.hx + " " + (a.hy + 1) + ") rotate(-6) scale(" + (a.hs * 0.98).toFixed(3) + ")"; } },
+    { id:"club", emoji:"🏏", name:"도깨비 방망이", slot:"hand", art:artClub, pv:{ cx:0, cy:-44, k:1.35 }, need:"lv", at:3, how:"Lv.3 달성",
+      place:function(a){ return "translate(" + a.kx + " " + a.ky + ") rotate(" + a.kr + ") scale(" + a.ks + ")"; } },
+    { id:"shades", emoji:"🕶️", name:"쿨 선글라스", slot:"face", art:artGlasses, pv:{ cx:0, cy:0, k:2.05 }, need:"lv", at:4, how:"Lv.4 달성",
+      place:function(a){ return "translate(" + a.fx + " " + a.fy + ") scale(" + a.fs + ")"; } },
+    { id:"scarf", emoji:"🧣", name:"빨간 목도리", slot:"neck", art:artScarf, pv:{ cx:0, cy:8, k:1.9 }, need:"lv", at:5, how:"Lv.5 달성",
+      place:function(a){ return "translate(" + a.nx + " " + a.ny + ") rotate(-9) scale(" + a.ns + ")"; } },
+    { id:"cape", emoji:"🦸", name:"별빛 망토", slot:"back", art:artCape, pv:{ cx:0, cy:44, k:1.02 }, need:"lv", at:7, how:"Lv.7 달성",
+      place:function(a){ return "translate(" + a.cx + " " + a.cy + ") scale(" + a.cs + ")"; } },
+    { id:"crown", emoji:"👑", name:"황금 왕관", slot:"head", art:artCrown, pv:{ cx:0, cy:-14, k:1.95 }, need:"lv", at:9, how:"Lv.9 달성",
+      place:function(a){ return "translate(" + a.hx + " " + (a.hy - 5) + ") rotate(-4) scale(" + (a.hs * 0.92).toFixed(3) + ")"; } }
+  ];
+  var GEAR_ORDER = { back:["cape"], front:["scarf", "hat", "crown", "shades", "club"] };
+
+  function gearOf(id){
+    for (var i = 0; i < GEAR.length; i++) if (GEAR[i].id === id) return GEAR[i];
+    return null;
+  }
+  function gearOwned(g, st){
+    st = st || expState();
+    if (g.need === "exp") return st.stats.exp >= g.at;
+    return st.lv >= g.at;
+  }
+  function gearKey(id){ return "siyun.gear." + id; }
+  function isWorn(id){ return LS.get(gearKey(id)) === "1"; }
+  function wornList(st){
+    st = st || expState();
+    var out = [];
+    GEAR.forEach(function(g){ if (isWorn(g.id) && gearOwned(g, st)) out.push(g); });
+    return out;
+  }
+  /* 지금 착용한 아이템을 캐릭터 위에 겹쳐 그린 svg (없으면 빈 문자열) */
+  var gearSeq = 0;
+  function gearPack(inner){
+    var pfx = "gg" + (++gearSeq) + "_";
+    return GEAR_DEFS.replace(/gf_/g, pfx) + String(inner || "").replace(/gf_/g, pfx);
+  }
+  function gearSvg(side, st){
+    var a = GANCHOR[st.form] || GANCHOR[0];
+    var ids = GEAR_ORDER[side] || GEAR_ORDER.front, parts = [];
+    for (var i = 0; i < ids.length; i++){
+      var g = gearOf(ids[i]);
+      if (!g || !isWorn(g.id) || !gearOwned(g, st)) continue;
+      parts.push('<g transform="' + g.place(a) + '">' + g.art() + '</g>');
+    }
+    if (!parts.length) return "";
+    return '<svg class="gear ' + side + '" viewBox="0 0 200 200" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">' + gearPack(parts.join("")) + '</svg>';
+  }
+
+  function toggleGear(id){
+    var st = expState();
+    var g = gearOf(id);
+    if (!g) return;
+    if (!gearOwned(g, st)){
+      toast("아직 잠겨 있어요 🔒", g.emoji + " " + g.name + " · " + g.how + " 하면 열려요");
+      return;
+    }
+    if (isWorn(g.id)){
+      LS.del(gearKey(g.id));
+      toast(g.emoji + " " + g.name + " 벗었어요", "도감에서 다시 눌러서 꾸며 봐!");
+    } else {
+      var swapped = "";
+      GEAR.forEach(function(o){
+        if (o.id === g.id) return;
+        if (o.slot !== g.slot) return;
+        if (!isWorn(o.id)) return;
+        LS.del(gearKey(o.id));
+        swapped = o.name;
+      });
+      LS.set(gearKey(g.id), "1");
+      toast(g.emoji + " " + g.name + " 착용!", swapped ? swapped + " 대신 썼어요" : "잘 어울려!");
+    }
+    renderChamp();
+    renderGear();
+  }
+
+  /* 도감·스트립 그리기 */
+  function renderGear(st){
+    st = st || expState();
+    var owned = 0;
+    GEAR.forEach(function(g){ if (gearOwned(g, st)) owned++; });
+
+    var grid = $("gearGrid");
+    if (grid){
+      grid.textContent = "";
+      GEAR.forEach(function(g){
+        var has = gearOwned(g, st), worn = has && isWorn(g.id);
+        var btn = document.createElement("button");
+        btn.type = "button";
+        btn.className = "gitem" + (worn ? " on" : "") + (has ? "" : " locked");
+        btn.setAttribute("aria-pressed", worn ? "true" : "false");
+        btn.setAttribute("aria-label", g.name + " · " + (has ? (worn ? "착용 중, 눌러서 벗기" : "눌러서 착용") : (g.how + " 하면 열려요")));
+
+        var pv = document.createElement("span");
+        pv.className = "gp";
+        pv.innerHTML = '<svg viewBox="0 0 200 200" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">' +
+          gearPack('<g transform="translate(100 100) scale(' + g.pv.k + ') translate(' + (-g.pv.cx) + ' ' + (-g.pv.cy) + ')">' + g.art() + '</g>') + '</svg>';
+
+        var b = document.createElement("b");
+        b.textContent = g.name;
+        var i = document.createElement("i");
+        i.textContent = g.how;
+        var s = document.createElement("span");
+        s.className = "gs";
+        s.textContent = !has ? "🔒 잠김" : (worn ? "착용 중" : "눌러서 착용");
+
+        btn.appendChild(pv); btn.appendChild(b); btn.appendChild(i); btn.appendChild(s);
+        btn.addEventListener("click", function(){ toggleGear(g.id); });
+        grid.appendChild(btn);
+      });
+    }
+    if ($("gearCount")) $("gearCount").textContent = owned + " / " + GEAR.length + " 보유";
+
+    var strip = $("gearStrip");
+    if (strip){
+      var list = $("gearStripList");
+      list.textContent = "";
+      var got = [];
+      GEAR.forEach(function(g){ if (gearOwned(g, st)) got.push(g); });
+      strip.hidden = !got.length;
+      got.forEach(function(g){
+        var chip = document.createElement("button");
+        chip.type = "button";
+        var on = isWorn(g.id);
+        chip.className = "gchip" + (on ? " on" : "");
+        chip.setAttribute("aria-pressed", on ? "true" : "false");
+        var e = document.createElement("span");
+        e.className = "ge"; e.textContent = g.emoji; e.setAttribute("aria-hidden", "true");
+        chip.appendChild(e);
+        chip.appendChild(document.createTextNode(g.name));
+        chip.addEventListener("click", function(){ toggleGear(g.id); });
+        list.appendChild(chip);
+      });
+      if ($("gearStripCount")) $("gearStripCount").textContent = wornList(st).length + " 착용";
+    }
+    gearNewToast(st);
+  }
+
+  /* 엄마 승인으로 새 아이템이 열렸을 때 한 번만 알려 줍니다 (기기마다) */
+  function gearNewToast(st){
+    var owned = [];
+    GEAR.forEach(function(g){ if (gearOwned(g, st)) owned.push(g.id); });
+    var raw = null;
+    try { raw = localStorage.getItem("gearSeen"); } catch(e){}
+    var seen = raw ? raw.split(",") : [];
+    var fresh = [];
+    owned.forEach(function(id){ if (seen.indexOf(id) < 0) fresh.push(id); });
+    if (!fresh.length) return;
+    try { localStorage.setItem("gearSeen", owned.join(",")); } catch(e){}
+    var g = gearOf(fresh[0]);
+    if (!g) return;
+    if (fresh.length > 1) toast("새 아이템 " + fresh.length + "개 획득! " + g.emoji, "도감에서 눌러서 꾸며 봐!");
+    else toast("새 아이템 획득! " + g.emoji, g.name + " — 도감에서 눌러서 꾸며 봐!");
   }
 
   /* ── 미션 도감: Lv.1~10 전부 ─────────── */
@@ -2349,6 +2691,7 @@ a{color:inherit}
     var btn = $("tab-" + k);
     if (btn) btn.addEventListener("click", function(){ setTab(k); });
   });
+  if ($("gearMore")) $("gearMore").addEventListener("click", function(){ setTab("dex"); });
 
   function refresh(pop){
     renderStamps(pop === true);
@@ -2356,6 +2699,7 @@ a{color:inherit}
     renderQuests();
     renderRewards();
     renderHero();
+    renderGear(st);
 
     if (lastForm === null){
       lastForm = st.form; lastLv = st.lv;
