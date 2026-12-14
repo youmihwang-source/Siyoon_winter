@@ -435,6 +435,7 @@ a{color:inherit}
 }
 .dex-cell svg{width:100%; max-width:64px; height:auto; display:block}
 .dex-cell b{font-size:9px; font-weight:800; color:var(--ink); text-align:center; line-height:1.2}
+.dex-cell i{font-style:normal; font-size:8px; font-weight:800; color:var(--ink-2); line-height:1.1; font-variant-numeric:tabular-nums}
 .dex-cell.locked svg{filter:grayscale(1); opacity:.28}
 .dex-cell.locked b{color:var(--ink-2); opacity:.7}
 .dex-cell.now{border-color:#FFC24A; background:var(--amber-soft); box-shadow:0 0 0 2px rgba(255,194,74,.3) inset}
@@ -1442,8 +1443,12 @@ a{color:inherit}
       cell.className = "dex-cell" + (i > st.form ? " locked" : "") + (i === st.form ? " now" : "");
       cell.innerHTML = m.svg;
       var b = document.createElement("b");
-      b.textContent = i > st.form ? "??? Lv." + FORM_AT[i] : m.name;
-      cell.appendChild(b);
+      b.textContent = m.name;
+      var lvTag = document.createElement("i");
+      var lvFrom = FORM_AT[i];
+      var lvTo = (i < MON.length - 1) ? (FORM_AT[i + 1] - 1) : LV_MAX;
+      lvTag.textContent = "Lv." + lvFrom + (lvTo > lvFrom ? "~" + lvTo : "");
+      cell.appendChild(b); cell.appendChild(lvTag);
       dex.appendChild(cell);
     });
     $("dexCount").textContent = (st.form + 1) + " / " + MON.length;
