@@ -268,6 +268,20 @@ a{color:inherit}
 }
 .tchip.sel{background:var(--c); color:var(--bg); border-color:transparent}
 .tchip.clear{min-height:32px; font-size:11px; color:var(--ink-2); border-style:dashed}
+/* '몇 개 했는지' 고르는 퀘스트(이폴리 숙제) */
+.qtiers{display:flex; gap:5px; padding:0 10px 10px}
+.qtier{
+  flex:1 1 0; min-width:0; min-height:42px; padding:4px 2px;
+  border:1px solid var(--line); border-radius:12px; background:var(--paper);
+  display:flex; flex-direction:column; align-items:center; justify-content:center; gap:1px;
+  font-variant-numeric:tabular-nums; color:var(--ink-2);
+  transition:background .16s ease, border-color .16s ease;
+}
+.qtier b{font-size:14px; font-weight:900; line-height:1.1}
+.qtier span{font-size:10px; font-weight:900; color:var(--c); line-height:1.1}
+.qtier.sel{background:var(--c); border-color:transparent}
+.qtier.sel b{color:var(--bg)}
+.qtier.sel span{color:var(--bg); opacity:.9}
 
 /* ── 내 기록(스탬프) ─────────────────── */
 .stcard{background:var(--paper); border:1px solid var(--line); border-radius:20px; padding:12px 12px 11px; box-shadow:var(--shadow)}
@@ -993,15 +1007,16 @@ a{color:inherit}
 
   /* ── 퀘스트 데이터 ───────────────────── */
   var DAILY = [
-    { id:"hanbook", c:"mint",  emoji:"📖", name:"한글책 1권",        hint:"이야기책으로" },
-    { id:"hangul",  c:"pink",  emoji:"✍️", name:"한글쓰기",          hint:"매일 조금씩", pts:10 },
-    { id:"engbook", c:"blue",  emoji:"📖", name:"영어책 읽고 AR",      hint:"한 권 읽고 AR 퀴즈까지" },
-    { id:"enghw",   c:"mint",  emoji:"🇺🇸", name:"이폴리 숙제",       hint:"매일 하는 영어 숙제" },
-    { id:"engtb",   c:"violet", emoji:"📘", name:"영어 숙제(Textbook)", hint:"교재 숙제" },
-    { id:"math",    c:"amber", emoji:"✏️", name:"수학 1장",          hint:"매일 1장" },
-    { id:"meal",    c:"coral", emoji:"🍚", name:"돌아다니지 않고 밥 먹기", hint:"끝까지 앉아서" },
-    { id:"hand",    c:"aqua",  emoji:"🧼", name:"손 씻고 옷 갈아입기", hint:"현관 들어오자마자" },
-    { id:"teeth",   c:"violet", emoji:"🪥", name:"저녁 9시 전에 양치 스스로 하기", hint:"엄마가 말하기 전에" }
+    { id:"hanbook", c:"mint",  emoji:"📖", name:"한글책 1권",        hint:"이야기책으로",           pts:20 },
+    { id:"hangul",  c:"pink",  emoji:"✍️", name:"한글쓰기",          hint:"매일 조금씩",           pts:10 },
+    { id:"engbook", c:"blue",  emoji:"📖", name:"영어책 읽고 AR",      hint:"한 권 읽고 AR 퀴즈까지",  pts:25 },
+    { id:"enghw",   c:"mint",  emoji:"🇺🇸", name:"이폴리 숙제",       hint:"몇 개 했는지 골라",       tiers:[{n:1,pts:15},{n:2,pts:35},{n:5,pts:90}] },
+    { id:"engtb",   c:"violet", emoji:"📘", name:"영어 숙제(Textbook)", hint:"교재 숙제",             pts:25 },
+    { id:"math",    c:"amber", emoji:"✏️", name:"수학 1페이지",       hint:"매일 1페이지",           pts:45 },
+    { id:"meal",    c:"coral", emoji:"🍚", name:"돌아다니지 않고 밥 먹기", hint:"끝까지 앉아서",        pts:5 },
+    { id:"hand",    c:"aqua",  emoji:"🧼", name:"손 씻고 옷 갈아입기", hint:"현관 들어오자마자",       pts:5 },
+    { id:"shower",  c:"blue",  emoji:"🚿", name:"샤워하기",          hint:"스스로 씻기",           pts:45 },
+    { id:"teeth",   c:"violet", emoji:"🪥", name:"저녁 9시 전에 양치 스스로 하기", hint:"엄마가 말하기 전에", pts:10 }
   ];
   var WEEKLY = [
     { id:"diary",   c:"pink",   emoji:"📔", name:"일기 1번",   hint:"내가 고른 날" },
@@ -1036,6 +1051,8 @@ a{color:inherit}
        siyun.quest.<id>          = 오늘 끝낸 날짜
        siyun.wq.<id>.<월요일>     = 그 주에 끝냄 "1"
        siyun.day.<날짜>           = 그날 스탬프 "1"/"0"
+       siyun.pts.<날짜>           = 그날 받은 점수(퀘스트별 pts 합)
+       siyun.tier.<id>           = 이폴리처럼 개수 고르는 퀘스트의 고른 개수
        siyun.start               = 처음 시작한 날
        siyun.time.<id>           = 몇 시에 할지
        siyun.reward.week1/2/3    = 보상 문구
@@ -1044,8 +1061,29 @@ a{color:inherit}
      경험치도 정확히 되돌아갑니다.
   ───────────────────────────────────── */
   var PTS = { daily: 20, day: 150, weekly: 60 };
-  /* 퀘스트별 점수 — q.pts가 있으면 그 값을, 없으면 기본값을 씁니다 */
-  function ptsOf(q, base){ return (q.pts != null) ? q.pts : base; }
+  /* 퀘스트별 점수 — q.pts(고정)나 q.tiers(몇 개 했는지 고르기)가 있으면 그 값을,
+     없으면 기본값(PTS.daily / PTS.weekly)을 씁니다. 쉬운 건 낮게, 힘든 건 높게. */
+  function tierOf(q){
+    if (!q.tiers) return null;
+    var n = parseInt(LS.get("siyun.tier." + q.id), 10);
+    for (var i = 0; i < q.tiers.length; i++) if (q.tiers[i].n === n) return n;
+    return q.tiers[0].n;
+  }
+  function tierPts(q){
+    var n = tierOf(q);
+    for (var i = 0; i < q.tiers.length; i++) if (q.tiers[i].n === n) return q.tiers[i].pts;
+    return q.tiers[0].pts;
+  }
+  function ptsOf(q, base){
+    if (q.tiers) return tierPts(q);
+    return (q.pts != null) ? q.pts : base;
+  }
+  /* 오늘 체크한 퀘스트 점수 합 */
+  function dailyPts(){
+    var sum = 0;
+    for (var i = 0; i < DAILY.length; i++) if (isDone(DAILY[i], "d")) sum += ptsOf(DAILY[i], PTS.daily);
+    return sum;
+  }
 
   function keyOf(q, scope){
     return scope === "d"
@@ -1073,10 +1111,13 @@ a{color:inherit}
   }
   function allDailyDone(){ return dailyDoneCount() === DAILY.length; }
   function syncStamp(){
-    var key = "siyun.day." + iso(todayDate());
+    var day = iso(todayDate());
+    var key = "siyun.day." + day;
     if (allDailyDone()){
-      if (!LS.get("siyun.start")) LS.set("siyun.start", iso(todayDate()));
+      if (!LS.get("siyun.start")) LS.set("siyun.start", day);
       LS.set(key, "1");
+      /* 그날 실제로 받은 점수를 같이 저장 — 내일도 같은 값으로 남습니다 */
+      LS.set("siyun.pts." + day, String(dailyPts()));
     } else if (LS.get(key) === "1"){
       LS.set(key, "0");
     }
@@ -1085,24 +1126,27 @@ a{color:inherit}
   /* 누적 계산 — 저장값에서 매번 다시 (2/28 이후 스탬프는 이번 판에 안 셈) */
   function stats(){
     var t = iso(todayDate());
-    var pastDays = 0, todayStamped = false, weeklyDone = 0;
+    var pastDays = 0, todayStamped = false, weeklyDone = 0, pastExp = 0, weeklyExp = 0;
     LS.keys().forEach(function(k){
       var v = LS.get(k);
       if (k.indexOf("siyun.day.") === 0 && v === "1"){
-        if (parseISO(k.slice(10)) > SEASON_END) return;
+        var d = k.slice(10);
+        if (parseISO(d) > SEASON_END) return;
         if (k === "siyun.day." + t) todayStamped = true;
-        else pastDays++;
+        else {
+          pastDays++;
+          /* 그날 저장된 점수(퀘스트별 pts 합). 예전 기록은 150으로 계산 */
+          var savedPts = parseInt(LS.get("siyun.pts." + d), 10);
+          pastExp += isNaN(savedPts) ? PTS.day : savedPts;
+        }
       }
-      if (k.indexOf("siyun.wq.") === 0 && v === "1" && WEEKLY_ID[k.split(".")[2]] === 1) weeklyDone++;
     });
-    var checks = (todayDate() > SEASON_END) ? 0 : dailyDoneCount();
-    var checkExp = 0;
-    if (checks){
-      for (var ci = 0; ci < DAILY.length; ci++){
-        if (isDone(DAILY[ci], "d")) checkExp += ptsOf(DAILY[ci], PTS.daily);
-      }
-    }
-    var exp = pastDays * PTS.day + (todayStamped ? PTS.day : checkExp) + weeklyDone * PTS.weekly;
+    WEEKLY.forEach(function(q){
+      if (isDone(q, "w")){ weeklyDone++; weeklyExp += ptsOf(q, PTS.weekly); }
+    });
+    var inSeason = todayDate() <= SEASON_END;
+    var checks = inSeason ? dailyDoneCount() : 0;
+    var exp = pastExp + (inSeason ? dailyPts() : 0) + weeklyExp;
     return {
       exp: exp,
       stamps: pastDays + (todayStamped ? 1 : 0),
@@ -1651,6 +1695,43 @@ a{color:inherit}
     panel.appendChild(clearGrp);
     card.appendChild(panel);
 
+    /* 이폴리처럼 '몇 개 했는지' 고르는 퀘스트 — 고른 개수로 점수가 바뀝니다 */
+    if (q.tiers){
+      var tierBox = document.createElement("div");
+      tierBox.className = "qtiers";
+      var curTier = tierOf(q);
+      q.tiers.forEach(function(t){
+        var tie = document.createElement("button");
+        tie.type = "button";
+        var sel = (curTier === t.n);
+        tie.className = "qtier" + (sel ? " sel" : "");
+        tie.setAttribute("aria-pressed", sel ? "true" : "false");
+        tie.setAttribute("aria-label", "이폴리 " + t.n + "개 · 경험치 " + t.pts);
+        var tn = document.createElement("b"); tn.textContent = t.n + "개";
+        var tp = document.createElement("span"); tp.textContent = "+" + t.pts;
+        tie.appendChild(tn); tie.appendChild(tp);
+        tie.addEventListener("click", function(e){
+          e.stopPropagation();
+          var wasDone = isDone(q, scope);
+          var before = expState();
+          var undo = (tierOf(q) === t.n && wasDone);
+          LS.set("siyun.tier." + q.id, String(t.n));
+          if (undo){
+            LS.del(keyOf(q, scope));
+            toast("체크 풀었어", "다시 하면 또 누르면 돼");
+          } else {
+            if (!wasDone) LS.set(keyOf(q, scope), iso(todayDate()));
+            if (!LS.get("siyun.start")) LS.set("siyun.start", iso(todayDate()));
+            toast("이폴리 " + t.n + "개! +" + t.pts, "오늘도 영어 완료 🇺🇸");
+          }
+          if (scope === "d") syncStamp();
+          refresh(scope === "d" && before.stats.todayStamped === false && allDailyDone());
+        });
+        tierBox.appendChild(tie);
+      });
+      card.appendChild(tierBox);
+    }
+
     return card;
   }
 
@@ -1672,7 +1753,7 @@ a{color:inherit}
 
     var bar = $("qbar");
     bar.className = "qbar" + (n === DAILY.length ? " done" : "");
-    if (n === DAILY.length) bar.textContent = "오늘 다 했어! 스탬프 + 경험치 150 🎉";
+    if (n === DAILY.length) bar.textContent = "오늘 다 했어! 스탬프 + " + nf(dailyPts()) + " EXP 🎉";
     else if (n === 0) bar.textContent = "오늘 " + DAILY.length + "개 중에 뭐부터 할까?";
     else bar.textContent = (DAILY.length - n) + "개만 더 하면 오늘 스탬프!";
   }
