@@ -989,7 +989,7 @@ a{color:inherit}
         <h2>아이템 도감</h2>
         <span id="gearCount">0 / 6 보유</span>
       </div>
-      <p class="gearhint">레벨이 오르면 열리는 액세서리야. <b>열린 아이템을 누르면 바로 착용</b>되고, 여러 개를 같이 쓸 수 있어! (모자·왕관처럼 같은 자리는 하나만)</p>
+      <p class="gearhint">EXP를 모으면 열리는 액세서리야 — 레벨을 못 올려도 EXP만 쌓이면 하나씩 열려. <b>열린 아이템을 누르면 바로 착용</b>되고, 여러 개를 같이 쓸 수 있어! (모자·왕관처럼 같은 자리는 하나만)</p>
       <div class="geargrid" id="gearGrid"></div>
     </div>
     <div class="lvlwrap">
@@ -1897,15 +1897,15 @@ a{color:inherit}
   var GEAR = [
     { id:"hat", emoji:"🎩", name:"마법사 모자", slot:"head", art:artHat, pv:{ cx:0, cy:-24, k:1.85, }, need:"exp", at:100, how:"EXP 100 달성",
       place:function(a){ return "translate(" + a.hx + " " + (a.hy + 1) + ") rotate(-6) scale(" + (a.hs * 0.98).toFixed(3) + ")"; } },
-    { id:"club", emoji:"🏏", name:"도깨비 방망이", slot:"hand", art:artClub, pv:{ cx:0, cy:-44, k:1.35 }, need:"lv", at:3, how:"Lv.3 달성",
+    { id:"club", emoji:"🏏", name:"도깨비 방망이", slot:"hand", art:artClub, pv:{ cx:0, cy:-44, k:1.35 }, need:"exp", at:250, how:"EXP 250 달성",
       place:function(a){ return "translate(" + a.kx + " " + a.ky + ") rotate(" + a.kr + ") scale(" + a.ks + ")"; } },
-    { id:"shades", emoji:"🕶️", name:"쿨 선글라스", slot:"face", art:artGlasses, pv:{ cx:0, cy:0, k:2.05 }, need:"lv", at:4, how:"Lv.4 달성",
+    { id:"shades", emoji:"🕶️", name:"쿨 선글라스", slot:"face", art:artGlasses, pv:{ cx:0, cy:0, k:2.05 }, need:"exp", at:400, how:"EXP 400 달성",
       place:function(a){ return "translate(" + a.fx + " " + a.fy + ") scale(" + a.fs + ")"; } },
-    { id:"scarf", emoji:"🧣", name:"빨간 목도리", slot:"neck", art:artScarf, pv:{ cx:0, cy:8, k:1.9 }, need:"lv", at:5, how:"Lv.5 달성",
+    { id:"scarf", emoji:"🧣", name:"빨간 목도리", slot:"neck", art:artScarf, pv:{ cx:0, cy:8, k:1.9 }, need:"exp", at:800, how:"EXP 800 달성",
       place:function(a){ return "translate(" + a.nx + " " + a.ny + ") rotate(-9) scale(" + a.ns + ")"; } },
-    { id:"cape", emoji:"🦸", name:"별빛 망토", slot:"back", art:artCape, pv:{ cx:0, cy:44, k:1.02 }, need:"lv", at:7, how:"Lv.7 달성",
+    { id:"cape", emoji:"🦸", name:"별빛 망토", slot:"back", art:artCape, pv:{ cx:0, cy:44, k:1.02 }, need:"exp", at:1500, how:"EXP 1,500 달성",
       place:function(a){ return "translate(" + a.cx + " " + a.cy + ") scale(" + a.cs + ")"; } },
-    { id:"crown", emoji:"👑", name:"황금 왕관", slot:"head", art:artCrown, pv:{ cx:0, cy:-14, k:1.95 }, need:"lv", at:9, how:"Lv.9 달성",
+    { id:"crown", emoji:"👑", name:"황금 왕관", slot:"head", art:artCrown, pv:{ cx:0, cy:-14, k:1.95 }, need:"exp", at:3500, how:"EXP 3,500 달성",
       place:function(a){ return "translate(" + a.hx + " " + (a.hy - 5) + ") rotate(-4) scale(" + (a.hs * 0.92).toFixed(3) + ")"; } }
   ];
   var GEAR_ORDER = { back:["cape"], front:["scarf", "hat", "crown", "shades", "club"] };
@@ -1950,7 +1950,8 @@ a{color:inherit}
     var g = gearOf(id);
     if (!g) return;
     if (!gearOwned(g, st)){
-      toast("아직 잠겨 있어요 🔒", g.emoji + " " + g.name + " · " + g.how + " 하면 열려요");
+      var left = g.need === "exp" ? Math.max(0, g.at - st.stats.exp) : 0;
+      toast("아직 잠겨 있어요 🔒", g.emoji + " " + g.name + " · " + (g.need === "exp" ? "EXP " + nf(left) + "만 더 모으면 열려요" : g.how + " 하면 열려요"));
       return;
     }
     if (isWorn(g.id)){
@@ -2000,7 +2001,8 @@ a{color:inherit}
         i.textContent = g.how;
         var s = document.createElement("span");
         s.className = "gs";
-        s.textContent = !has ? "🔒 잠김" : (worn ? "착용 중" : "눌러서 착용");
+        if (!has) s.textContent = g.need === "exp" ? ("🔒 " + nf(Math.max(0, g.at - st.stats.exp)) + " 남음") : "🔒 잠김";
+        else s.textContent = worn ? "착용 중" : "눌러서 착용";
 
         btn.appendChild(pv); btn.appendChild(b); btn.appendChild(i); btn.appendChild(s);
         btn.addEventListener("click", function(){ toggleGear(g.id); });
