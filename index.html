@@ -2616,18 +2616,24 @@ a{color:inherit}
   function cloudAt(){ try { return parseInt(localStorage.getItem(AT_KEY), 10) || 0; } catch(e){ return 0; } }
   function setCloudAt(v){ try { localStorage.setItem(AT_KEY, String(v)); } catch(e){} }
   function snapshot(){
-    var out = {};
-    LS.keys().forEach(function(k){ out[k] = LS.get(k); });
+    /* 파이어베이스 키에는 점(.)을 쓸 수 없어서 [{k,v}] 목록으로 올립니다 */
+    var out = [];
+    LS.keys().forEach(function(k){ out.push({ k: k, v: LS.get(k) }); });
     return out;
   }
   function applyBoard(board){
     if (!board || typeof board !== "object" || !board.keys) return false;
-    var seen = {}, changed = false;
+    var seen = {}, changed = false, list = [];
+    if (Object.prototype.toString.call(board.keys) === "[object Array]")
+      board.keys.forEach(function(it){ if (it && it.k) list.push(it); });
+    else
+      Object.keys(board.keys).forEach(function(k){ list.push({ k: k, v: board.keys[k] }); });
     applying = true;
-    Object.keys(board.keys).forEach(function(k){
+    list.forEach(function(it){
+      var k = it.k;
       if (k.indexOf("siyun.") !== 0) return;
       seen[k] = 1;
-      if (LS.get(k) !== String(board.keys[k])){ LS.set(k, String(board.keys[k])); changed = true; }
+      if (LS.get(k) !== String(it.v)){ LS.set(k, String(it.v)); changed = true; }
     });
     LS.keys().forEach(function(k){ if (!seen[k]){ LS.del(k); changed = true; } });
     applying = false;
