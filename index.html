@@ -750,7 +750,7 @@ a{color:inherit}
 
     <div class="qhead">
       <h2>오늘 할 일</h2>
-      <span class="qcount" id="qCount">0/8</span>
+      <span class="qcount" id="qCount">0/9</span>
     </div>
     <div class="qbar" id="qbar" role="status"></div>
     <div class="qlist" id="dailyList"></div>
@@ -994,6 +994,7 @@ a{color:inherit}
   /* ── 퀘스트 데이터 ───────────────────── */
   var DAILY = [
     { id:"hanbook", c:"mint",  emoji:"📖", name:"한글책 1권",        hint:"이야기책으로" },
+    { id:"hangul",  c:"pink",  emoji:"✍️", name:"한글쓰기",          hint:"매일 조금씩", pts:10 },
     { id:"engbook", c:"blue",  emoji:"📖", name:"영어책 읽고 AR",      hint:"한 권 읽고 AR 퀴즈까지" },
     { id:"enghw",   c:"mint",  emoji:"🇺🇸", name:"이폴리 숙제",       hint:"매일 하는 영어 숙제" },
     { id:"engtb",   c:"violet", emoji:"📘", name:"영어 숙제(Textbook)", hint:"교재 숙제" },
@@ -1043,6 +1044,8 @@ a{color:inherit}
      경험치도 정확히 되돌아갑니다.
   ───────────────────────────────────── */
   var PTS = { daily: 20, day: 150, weekly: 60 };
+  /* 퀘스트별 점수 — q.pts가 있으면 그 값을, 없으면 기본값을 씁니다 */
+  function ptsOf(q, base){ return (q.pts != null) ? q.pts : base; }
 
   function keyOf(q, scope){
     return scope === "d"
@@ -1093,7 +1096,13 @@ a{color:inherit}
       if (k.indexOf("siyun.wq.") === 0 && v === "1" && WEEKLY_ID[k.split(".")[2]] === 1) weeklyDone++;
     });
     var checks = (todayDate() > SEASON_END) ? 0 : dailyDoneCount();
-    var exp = pastDays * PTS.day + (todayStamped ? PTS.day : checks * PTS.daily) + weeklyDone * PTS.weekly;
+    var checkExp = 0;
+    if (checks){
+      for (var ci = 0; ci < DAILY.length; ci++){
+        if (isDone(DAILY[ci], "d")) checkExp += ptsOf(DAILY[ci], PTS.daily);
+      }
+    }
+    var exp = pastDays * PTS.day + (todayStamped ? PTS.day : checkExp) + weeklyDone * PTS.weekly;
     return {
       exp: exp,
       stamps: pastDays + (todayStamped ? 1 : 0),
@@ -1561,7 +1570,7 @@ a{color:inherit}
     hi.textContent = q.hint;
     meta.appendChild(hi);
     var xp = document.createElement("span");
-    xp.className = "qxp"; xp.textContent = "+" + pts;
+    xp.className = "qxp"; xp.textContent = "+" + ptsOf(q, pts);
     meta.appendChild(xp);
 
     var tv = LS.get("siyun.time." + q.id);
