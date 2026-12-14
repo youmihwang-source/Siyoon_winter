@@ -1088,7 +1088,7 @@ a{color:inherit}
         if (k === "siyun.day." + t) todayStamped = true;
         else pastDays++;
       }
-      if (k.indexOf("siyun.wq.") === 0 && v === "1" && WEEKLY_ID[k.split(".")[1]] === 1) weeklyDone++;
+      if (k.indexOf("siyun.wq.") === 0 && v === "1" && WEEKLY_ID[k.split(".")[2]] === 1) weeklyDone++;
     });
     var checks = (todayDate() > SEASON_END) ? 0 : dailyDoneCount();
     var exp = pastDays * PTS.day + (todayStamped ? PTS.day : checks * PTS.daily) + weeklyDone * PTS.weekly;
