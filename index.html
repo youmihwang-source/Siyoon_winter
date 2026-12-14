@@ -1200,7 +1200,7 @@ a{color:inherit}
   }
 
   /* 레벨 곡선: need(lv) = 그 레벨이 되는 데 필요한 누적 경험치 */
-  var NEED = [0, 0, 250, 700, 1400, 2300, 3500, 5000, 6800, 9000, 12000];
+  var NEED = [0, 0, 120, 500, 1100, 1900, 3000, 4400, 6200, 8600, 12000];
   var LV_MAX = 10;   /* Lv.10 드래곤 마스터 = 2/28 최종 보스 */
   function need(lv){
     if (lv < NEED.length) return NEED[lv];
