@@ -178,6 +178,15 @@ a{color:inherit}
 @keyframes monBob{0%,100%{transform:translateY(0)}50%{transform:translateY(-6px)}}
 .exp{position:relative; z-index:2; margin-top:2px}
 .exp-track{position:relative; height:14px; border-radius:999px; overflow:hidden; background:rgba(255,255,255,.10); box-shadow:inset 0 1px 3px rgba(0,0,0,.45)}
+.exp-pend{
+  position:absolute; inset:0 auto 0 0; width:0%; border-radius:999px;
+  background:repeating-linear-gradient(45deg, rgba(255,255,255,.34) 0 6px, rgba(255,255,255,.12) 6px 12px);
+  transition:width .5s ease;
+}
+.exp-lock{
+  position:relative; z-index:2; margin:6px 0 0;
+  font-size:10.5px; font-weight:800; line-height:1.35; color:#C9B7FF;
+}
 .exp-fill{
   position:absolute; inset:0 auto 0 0; width:0%; border-radius:999px;
   background:linear-gradient(90deg,#6CF6D0,#FFE07A 55%,#FF9A3C);
@@ -204,6 +213,28 @@ a{color:inherit}
   .pledge b{color:#FFE9A8}
   .pledge span{color:#D9BC72}
 }
+
+/* ── 엄마 승인 카드 ──────────────────── */
+.approve{background:var(--paper); border:1px solid var(--line); border-radius:20px; padding:12px 12px 11px; box-shadow:var(--shadow)}
+.ap-head{display:flex; align-items:center; justify-content:space-between; gap:8px; margin-bottom:7px}
+.ap-head b{font-size:16px}
+.ap-head span{font-family:"Jua",sans-serif; font-size:11.5px; color:var(--coral); background:var(--coral-soft); border-radius:999px; padding:4px 9px; white-space:nowrap}
+.ap-list{display:grid; gap:6px}
+.ap-row{display:flex; align-items:center; gap:9px; border:1px dashed var(--line); border-radius:14px; padding:8px 10px}
+.ap-row.ok{border-style:solid; border-color:transparent; background:var(--mint-soft)}
+.ap-when{flex:0 0 auto; width:64px}
+.ap-when b{display:block; font-size:12px; font-weight:900}
+.ap-when i{font-style:normal; font-size:10.5px; font-weight:700; color:var(--ink-2)}
+.ap-mid{flex:1; min-width:0}
+.ap-mid b{display:block; font-size:13.5px; font-weight:800; font-variant-numeric:tabular-nums}
+.ap-mid i{font-style:normal; font-size:10.5px; font-weight:700; color:var(--ink-2)}
+.ap-row.ok .ap-mid i{color:var(--mint)}
+.ap-btn{
+  flex:0 0 auto; min-height:38px; padding:0 13px; border-radius:11px;
+  background:var(--mint); color:#fff; font-size:12.5px; font-weight:900; white-space:nowrap;
+}
+.ap-btn.got{background:var(--bg); color:var(--ink-2); border:1px solid var(--line)}
+.ap-empty{margin:2px; font-size:12px; font-weight:700; color:var(--ink-2)}
 
 /* ── 퀘스트 ──────────────────────────── */
 .qhead{display:flex; align-items:center; justify-content:space-between; gap:8px; padding:0 2px}
@@ -748,11 +779,12 @@ a{color:inherit}
       </div>
       <div class="stage" id="stage"></div>
       <div class="exp">
-        <div class="exp-track"><div class="exp-fill" id="expFill"></div></div>
+        <div class="exp-track"><div class="exp-pend" id="expPend"></div><div class="exp-fill" id="expFill"></div></div>
         <div class="exp-line">
           <b id="expNext">진화까지 퀘스트 6개</b>
           <span id="expNum">EXP 0 / 120</span>
         </div>
+        <p class="exp-lock" id="expLock">🔒 엄마가 확인하고 승인하면 레벨업 &amp; 새 캐릭터가 열려요!</p>
       </div>
     </article>
 
@@ -916,11 +948,11 @@ a{color:inherit}
   <div class="asks">
     <p class="ask-notice">
       <span class="em" aria-hidden="true">🛠️</span>
-      <span><b>날짜·시간표·퀘스트·최종 보스 선물 바꾸기</b>는 엄마 피클에게 말해요. 이 화면은 체크·시간·보상이 이 기기에 그대로 저장돼요.</span>
+      <span><b>날짜·시간표·퀘스트·최종 보스 선물 바꾸기</b>는 엄마 피클에게 말해요. 체크는 엄마 폰과 자동으로 맞춰지고, 레벨업은 엄마가 승인하면 열려요.</span>
     </p>
   </div>
 
-  <p class="foot">시윤이 겨울방학 보드 · 1/7~2/28 최종 보스 피날레<br>아이패드 저장판 · 체크한 내용은 이 기기에 저장돼요</p>
+  <p class="foot">시윤이 겨울방학 보드 · 1/7~2/28 최종 보스 피날레<br>아이패드판 · 엄마 폰과 자동 동기화 · 승인하면 레벨업</p>
 </div>
 
 <div class="lockM" id="lockM" hidden>
@@ -955,8 +987,8 @@ a{color:inherit}
   var $ = function(id){ return document.getElementById(id); };
   var LS = {
     get: function(k){ try { return localStorage.getItem(k); } catch(e){ return null; } },
-    set: function(k,v){ try { localStorage.setItem(k,v); } catch(e){} },
-    del: function(k){ try { localStorage.removeItem(k); } catch(e){} },
+    set: function(k,v){ try { localStorage.setItem(k,v); } catch(e){} markLocal(k); },
+    del: function(k){ try { localStorage.removeItem(k); } catch(e){} markLocal(k); },
     keys: function(){
       var out = [];
       try {
@@ -1127,19 +1159,20 @@ a{color:inherit}
   /* 누적 계산 — 저장값에서 매번 다시 (2/28 이후 스탬프는 이번 판에 안 셈) */
   function stats(){
     var t = iso(todayDate());
-    var pastDays = 0, todayStamped = false, weeklyDone = 0, pastExp = 0, weeklyExp = 0;
+    var pastDays = 0, todayStamped = false, weeklyDone = 0, weeklyExp = 0;
+    var okPastExp = 0, waitPastExp = 0, okDays = 0, waitDays = 0;
     LS.keys().forEach(function(k){
       var v = LS.get(k);
       if (k.indexOf("siyun.day.") === 0 && v === "1"){
         var d = k.slice(10);
         if (parseISO(d) > SEASON_END) return;
+        /* 그날 저장된 점수(퀘스트별 pts 합). 예전 기록은 150으로 계산 */
+        var savedPts = parseInt(LS.get("siyun.pts." + d), 10);
+        var dayPts = isNaN(savedPts) ? PTS.day : savedPts;
+        if (isApproved(d)){ okDays++; okPastExp += dayPts; }
+        else { waitDays++; waitPastExp += dayPts; }
         if (k === "siyun.day." + t) todayStamped = true;
-        else {
-          pastDays++;
-          /* 그날 저장된 점수(퀘스트별 pts 합). 예전 기록은 150으로 계산 */
-          var savedPts = parseInt(LS.get("siyun.pts." + d), 10);
-          pastExp += isNaN(savedPts) ? PTS.day : savedPts;
-        }
+        else pastDays++;
       }
     });
     WEEKLY.forEach(function(q){
@@ -1147,20 +1180,27 @@ a{color:inherit}
     });
     var inSeason = todayDate() <= SEASON_END;
     var checks = inSeason ? dailyDoneCount() : 0;
-    var exp = pastExp + (inSeason ? dailyPts() : 0) + weeklyExp;
+    var todayOk = isApproved(t);
+    var todayPts = inSeason ? dailyPts() : 0;
+    var exp = okPastExp + weeklyExp + (todayOk ? todayPts : 0);
+    var pending = waitPastExp + (todayOk ? 0 : todayPts);
     return {
       exp: exp,
+      pending: pending,
       stamps: pastDays + (todayStamped ? 1 : 0),
       quests: pastDays * DAILY.length + checks + weeklyDone,
       weeklyDone: weeklyDone,
       todayChecks: checks,
       todayStamped: todayStamped,
-      pastDays: pastDays
+      todayApproved: todayOk,
+      pastDays: pastDays,
+      okDays: okDays,
+      waitDays: waitDays
     };
   }
 
   /* 레벨 곡선: need(lv) = 그 레벨이 되는 데 필요한 누적 경험치 */
-  var NEED = [0, 0, 120, 400, 800, 1400, 2100, 3000, 4100, 5400, 7000, 8800, 10800];
+  var NEED = [0, 0, 250, 700, 1400, 2300, 3500, 5000, 6800, 9000, 12000];
   var LV_MAX = 10;   /* Lv.10 드래곤 마스터 = 2/28 최종 보스 */
   function need(lv){
     if (lv < NEED.length) return NEED[lv];
@@ -1172,7 +1212,7 @@ a{color:inherit}
     return Math.min(lv, LV_MAX);
   }
   /* 진화 단계: 1 / 2~3 / 4~5 / 6~7 / 8~9 / 10~ */
-  var FORM_AT = [1, 2, 4, 6, 8, 10];
+  var FORM_AT = [1, 2, 3, 4, 5, 6, 7, 8, 9, 10];   /* 레벨마다 새 캐릭터 */
   function formOf(lv){
     var f = 0;
     for (var i = 0; i < FORM_AT.length; i++) if (lv >= FORM_AT[i]) f = i;
@@ -1242,6 +1282,37 @@ a{color:inherit}
         '</svg>'
     },
     {
+      name:"불꽃꼬마", tag:"장난꾸러기 불꽃", aura:"#FFB03A",
+      svg:'<svg viewBox="0 0 200 200" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">' +
+        '<defs>' +
+        '<radialGradient id="k3a" cx="34%" cy="24%" r="82%"><stop offset="0" stop-color="#FFF3B0"/><stop offset=".45" stop-color="#FFC24A"/><stop offset="1" stop-color="#F2681F"/></radialGradient>' +
+        '<linearGradient id="k3b" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#FFF9C4"/><stop offset=".5" stop-color="#FFB03A"/><stop offset="1" stop-color="#FF4A1C"/></linearGradient>' +
+        '<radialGradient id="k3c" cx="50%" cy="50%" r="50%"><stop offset="0" stop-color="#FFC24A" stop-opacity=".45"/><stop offset="1" stop-color="#FF7A1F" stop-opacity="0"/></radialGradient>' +
+        '</defs>' +
+        '<circle cx="100" cy="106" r="84" fill="url(#k3c)"/>' +
+        '<ellipse cx="100" cy="178" rx="38" ry="6.5" fill="#4A1D08" opacity=".28"/>' +
+        '<path d="M62 64c-11-18-2-31 4-43 2 12 10 16 10 28 0 10-6 17-14 15z" fill="url(#k3b)"/>' +
+        '<path d="M138 64c11-18 2-31-4-43-2 12-10 16-10 28 0 10 6 17 14 15z" fill="url(#k3b)"/>' +
+        '<ellipse cx="100" cy="132" rx="40" ry="34" fill="url(#k3a)" stroke="#8A3A12" stroke-width="3"/>' +
+        '<ellipse cx="100" cy="140" rx="24" ry="20" fill="#FFF6DC" opacity=".92"/>' +
+        '<path d="M62 120c-13 2-19 10-17 19 6-7 13-9 19-8z" fill="url(#k3b)" stroke="#8A3A12" stroke-width="2.4" stroke-linejoin="round"/>' +
+        '<path d="M138 120c13 2 19 10 17 19-6-7-13-9-19-8z" fill="url(#k3b)" stroke="#8A3A12" stroke-width="2.4" stroke-linejoin="round"/>' +
+        '<ellipse cx="84" cy="168" rx="14" ry="8" fill="#E8571A"/>' +
+        '<ellipse cx="116" cy="168" rx="14" ry="8" fill="#E8571A"/>' +
+        '<circle cx="100" cy="82" r="45" fill="url(#k3a)" stroke="#8A3A12" stroke-width="3"/>' +
+        '<path d="M100 28c11 12 20 19 12 31-6 8-18 8-24 0-8-12 1-19 12-31z" fill="url(#k3b)" stroke="#8A3A12" stroke-width="2.4"/>' +
+        '<path d="M100 41c6 7 10 11 6 17-3 4-9 4-12 0-4-6 0-11 6-17z" fill="#FFF9C4" opacity=".95"/>' +
+        '<circle cx="84" cy="82" r="13" fill="#2A1206"/><circle cx="116" cy="82" r="13" fill="#2A1206"/>' +
+        '<circle cx="85" cy="83" r="8.5" fill="#FFB03A"/><circle cx="117" cy="83" r="8.5" fill="#FFB03A"/>' +
+        '<circle cx="85" cy="83" r="4" fill="#2A1206"/><circle cx="117" cy="83" r="4" fill="#2A1206"/>' +
+        '<circle cx="88" cy="79" r="3.2" fill="#fff"/><circle cx="120" cy="79" r="3.2" fill="#fff"/>' +
+        '<ellipse cx="66" cy="96" rx="7" ry="4" fill="#FF6A4A" opacity=".5"/>' +
+        '<ellipse cx="134" cy="96" rx="7" ry="4" fill="#FF6A4A" opacity=".5"/>' +
+        '<path d="M92 100q8 8 16 0" fill="none" stroke="#8A3A12" stroke-width="3" stroke-linecap="round"/>' +
+        '<circle cx="46" cy="52" r="3" fill="#FFD98A"/><circle cx="158" cy="58" r="2.6" fill="#FFE9A8"/>' +
+        '<circle cx="166" cy="132" r="2.6" fill="#FFC24A"/><circle cx="34" cy="140" r="2.4" fill="#FFD98A"/>'
+    },
+    {
       name:"번개발톱", tag:"날렵한 배틀 몬스터", aura:"#38E1FF",
       svg:'<svg viewBox="0 0 200 200" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">' +
         '<defs>' +
@@ -1278,6 +1349,46 @@ a{color:inherit}
         '<g stroke="#BFF7FF" stroke-width="2.6" stroke-linecap="round" opacity=".9">' +
         '<path d="M26 140l-8 6"/><path d="M32 152l-6 8"/><path d="M22 126l-8 2"/></g>' +
         '</svg>'
+    },
+    {
+      name:"화염수호자", tag:"불꽃 갑옷 수호자", aura:"#FF6B3D",
+      svg:'<svg viewBox="0 0 200 200" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">' +
+        '<defs>' +
+        '<linearGradient id="g5a" x1=".2" y1="0" x2=".8" y2="1"><stop offset="0" stop-color="#FF9A4A"/><stop offset=".45" stop-color="#E0341C"/><stop offset="1" stop-color="#7A0F16"/></linearGradient>' +
+        '<linearGradient id="g5b" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#FFF3B8"/><stop offset=".5" stop-color="#FFC63A"/><stop offset="1" stop-color="#C98508"/></linearGradient>' +
+        '<radialGradient id="g5c" cx="50%" cy="50%" r="50%"><stop offset="0" stop-color="#FF7A3C" stop-opacity=".45"/><stop offset="1" stop-color="#FF2A1F" stop-opacity="0"/></radialGradient>' +
+        '</defs>' +
+        '<circle cx="100" cy="106" r="90" fill="url(#g5c)"/>' +
+        '<ellipse cx="100" cy="182" rx="46" ry="7" fill="#2A0606" opacity=".32"/>' +
+        '<path d="M56 84c-14-17-6-35 2-47 0 14 10 18 8 32-1 8-5 13-10 15z" fill="url(#g5b)" opacity=".92"/>' +
+        '<path d="M144 84c14-17 6-35-2-47 0 14-10 18-8 32 1 8 5 13 10 15z" fill="url(#g5b)" opacity=".92"/>' +
+        '<path d="M84 138 L78 172 L98 172 L100 138 Z" fill="url(#g5a)" stroke="#3B0A0A" stroke-width="2.6"/>' +
+        '<path d="M116 138 L122 172 L102 172 L100 138 Z" fill="url(#g5a)" stroke="#3B0A0A" stroke-width="2.6"/>' +
+        '<rect x="74" y="167" width="28" height="12" rx="4" fill="#4A0F0F"/>' +
+        '<rect x="98" y="167" width="28" height="12" rx="4" fill="#4A0F0F"/>' +
+        '<path d="M80 92 L120 92 L130 142 L70 142 Z" fill="url(#g5a)" stroke="#3B0A0A" stroke-width="3" stroke-linejoin="round"/>' +
+        '<path d="M84 96 L100 112 L116 96" fill="none" stroke="url(#g5b)" stroke-width="2.4" opacity=".8"/>' +
+        '<circle cx="100" cy="120" r="13" fill="#3B0A0A"/><circle cx="100" cy="120" r="9" fill="url(#g5b)"/><circle cx="100" cy="120" r="3.4" fill="#FFFDE0"/>' +
+        '<rect x="76" y="133" width="48" height="9" rx="4" fill="#5C1414"/>' +
+        '<path d="M80 90 L54 80 L42 108 L78 114 Z" fill="url(#g5a)" stroke="#3B0A0A" stroke-width="3" stroke-linejoin="round"/>' +
+        '<path d="M120 90 L146 80 L158 108 L122 114 Z" fill="url(#g5a)" stroke="#3B0A0A" stroke-width="3" stroke-linejoin="round"/>' +
+        '<path d="M54 80 L43 55 L61 80 Z" fill="url(#g5b)" stroke="#5C3A00" stroke-width="1.6"/>' +
+        '<path d="M146 80 L157 55 L139 80 Z" fill="url(#g5b)" stroke="#5C3A00" stroke-width="1.6"/>' +
+        '<path d="M44 108 L28 124 L50 128 Z" fill="url(#g5b)" stroke="#5C3A00" stroke-width="1.6"/>' +
+        '<path d="M46 112 C 30 120 26 140 40 158 C 52 166 62 160 66 150 C 70 138 62 122 46 112 Z" fill="url(#g5a)" stroke="#3B0A0A" stroke-width="2.6" stroke-linejoin="round"/>' +
+        '<path d="M46 114 C 34 124 32 138 42 150 C 50 156 58 152 60 144 C 64 132 58 120 46 114 Z" fill="url(#g5b)" opacity=".22"/>' +
+        '<path d="M50 122c6 9 4 17-2 21-6-4-8-12-2-21 2-3 4-3 4 0z" fill="url(#g5b)"/>' +
+        '<path d="M120 96 C 134 100 145 108 149 119 L141 127 C 135 119 128 111 118 107 Z" fill="url(#g5a)" stroke="#3B0A0A" stroke-width="2.6"/>' +
+        '<circle cx="147" cy="123" r="10" fill="#5C1414" stroke="#3B0A0A" stroke-width="2.4"/>' +
+        '<rect x="88" y="80" width="24" height="14" fill="#3B0A0A"/>' +
+        '<path d="M100 28 C 124 28 138 43 138 62 L138 80 L62 80 L62 62 C 62 43 76 28 100 28 Z" fill="url(#g5a)" stroke="#3B0A0A" stroke-width="3" stroke-linejoin="round"/>' +
+        '<rect x="63" y="57" width="74" height="21" rx="9" fill="#2A0606"/>' +
+        '<rect x="71" y="63" width="23" height="9" rx="4" fill="#FFE15A"/>' +
+        '<rect x="106" y="63" width="23" height="9" rx="4" fill="#FFE15A"/>' +
+        '<rect x="98" y="55" width="5" height="25" rx="2.5" fill="#3B0A0A"/>' +
+        '<path d="M100 28 L86 6 L99 15 L96 0 L112 27 Z" fill="url(#g5b)" stroke="#5C3A00" stroke-width="1.8" stroke-linejoin="round"/>' +
+        '<circle cx="34" cy="60" r="3" fill="#FFC63A"/><circle cx="168" cy="74" r="2.4" fill="#FFE15A"/>' +
+        '<circle cx="58" cy="152" r="2.2" fill="#FF8A3C"/><circle cx="156" cy="150" r="2.6" fill="#FFC63A"/>'
     },
     {
       name:"썬더윙 기사", tag:"번개 날개 기사", aura:"#5C8BFF",
@@ -1330,6 +1441,43 @@ a{color:inherit}
         '</svg>'
     },
     {
+      name:"별빛드래곤", tag:"별을 품은 드래곤", aura:"#7C8CFF",
+      svg:'<svg viewBox="0 0 200 200" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">' +
+        '<defs>' +
+        '<linearGradient id="d7a" x1=".25" y1="0" x2=".75" y2="1"><stop offset="0" stop-color="#8E9BFF"/><stop offset=".5" stop-color="#3B4390"/><stop offset="1" stop-color="#101533"/></linearGradient>' +
+        '<linearGradient id="d7b" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#EAF6FF"/><stop offset=".5" stop-color="#8EE9FF"/><stop offset="1" stop-color="#5B7CFF"/></linearGradient>' +
+        '<radialGradient id="d7c" cx="50%" cy="50%" r="50%"><stop offset="0" stop-color="#7C8CFF" stop-opacity=".42"/><stop offset="1" stop-color="#2B3AFF" stop-opacity="0"/></radialGradient>' +
+        '</defs>' +
+        '<circle cx="100" cy="104" r="92" fill="url(#d7c)"/>' +
+        '<ellipse cx="100" cy="180" rx="44" ry="6.5" fill="#060A1C" opacity=".34"/>' +
+        '<path d="M84 96 C 58 66 30 52 10 56 C 22 76 32 94 40 110 C 56 100 72 100 84 108 Z" fill="url(#d7a)" stroke="#0B0F26" stroke-width="2.6" stroke-linejoin="round"/>' +
+        '<path d="M116 96 C 142 66 170 52 190 56 C 178 76 168 94 160 110 C 144 100 128 100 116 108 Z" fill="url(#d7a)" stroke="#0B0F26" stroke-width="2.6" stroke-linejoin="round"/>' +
+        '<g fill="#8EE9FF" opacity=".9"><path d="M44 84l3 7 7 3-7 3-3 7-3-7-7-3 7-3z"/><path d="M156 90l2 5 5 2-5 2-2 5-2-5-5-2 5-2z"/></g>' +
+        '<path d="M132 148 C 152 152 166 144 172 128 L182 137 C 173 160 150 170 128 163 Z" fill="url(#d7a)" stroke="#0B0F26" stroke-width="2.6" stroke-linejoin="round"/>' +
+        '<path d="M172 128l4 6 7-2-4 7 4 6-7-1-3 6-2-7-6-2 6-4z" fill="url(#d7b)" opacity=".95"/>' +
+        '<path d="M86 140 C 82 154 80 166 80 174 L100 174 C 100 162 100 150 100 140 Z" fill="url(#d7a)" stroke="#0B0F26" stroke-width="2.6"/>' +
+        '<path d="M114 140 C 118 154 120 166 120 174 L100 174 C 100 162 100 150 100 140 Z" fill="url(#d7a)" stroke="#0B0F26" stroke-width="2.6"/>' +
+        '<ellipse cx="100" cy="142" rx="38" ry="32" fill="url(#d7a)" stroke="#0B0F26" stroke-width="2.8"/>' +
+        '<ellipse cx="100" cy="148" rx="22" ry="19" fill="#B9C7FF" opacity=".55"/>' +
+        '<circle cx="100" cy="146" r="5" fill="#8EE9FF" opacity=".9"/>' +
+        '<path d="M74 92 L60 78 L72 100 Z" fill="url(#d7b)" opacity=".85"/>' +
+        '<path d="M126 92 L140 78 L128 100 Z" fill="url(#d7b)" opacity=".85"/>' +
+        '<circle cx="100" cy="82" r="40" fill="url(#d7a)" stroke="#0B0F26" stroke-width="3"/>' +
+        '<ellipse cx="100" cy="99" rx="24" ry="15" fill="#8E9BFF" opacity=".55"/>' +
+        '<path d="M100 46 L92 16 L108 40 Z" fill="url(#d7b)" stroke="#0B0F26" stroke-width="1.8" stroke-linejoin="round"/>' +
+        '<path d="M78 52 L60 36 L70 58 Z" fill="url(#d7b)" stroke="#0B0F26" stroke-width="1.6" stroke-linejoin="round"/>' +
+        '<path d="M122 52 L140 36 L130 58 Z" fill="url(#d7b)" stroke="#0B0F26" stroke-width="1.6" stroke-linejoin="round"/>' +
+        '<ellipse cx="84" cy="82" rx="12" ry="13" fill="#0A0E24"/><ellipse cx="116" cy="82" rx="12" ry="13" fill="#0A0E24"/>' +
+        '<ellipse cx="84" cy="83" rx="8" ry="9" fill="#8EE9FF"/><ellipse cx="116" cy="83" rx="8" ry="9" fill="#8EE9FF"/>' +
+        '<circle cx="84" cy="83" r="3.6" fill="#0A0E24"/><circle cx="116" cy="83" r="3.6" fill="#0A0E24"/>' +
+        '<circle cx="87" cy="79" r="3" fill="#fff"/><circle cx="119" cy="79" r="3" fill="#fff"/>' +
+        '<ellipse cx="66" cy="96" rx="7" ry="4" fill="#FF9ED8" opacity=".45"/>' +
+        '<ellipse cx="134" cy="96" rx="7" ry="4" fill="#FF9ED8" opacity=".45"/>' +
+        '<path d="M92 104q8 7 16 0" fill="none" stroke="#0A0E24" stroke-width="2.6" stroke-linecap="round"/>' +
+        '<circle cx="40" cy="130" r="2.6" fill="#8EE9FF"/><circle cx="162" cy="122" r="2.2" fill="#EAF6FF"/>' +
+        '<circle cx="60" cy="52" r="2.2" fill="#B9C7FF"/><circle cx="150" cy="66" r="2.6" fill="#8EE9FF"/>'
+    },
+    {
       name:"골드아머 에이스", tag:"황금 갑옷 에이스", aura:"#FFC63A",
       svg:'<svg viewBox="0 0 200 200" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">' +
         '<defs>' +
@@ -1372,6 +1520,45 @@ a{color:inherit}
         '<circle cx="60" cy="66" r="2.6" fill="#FFC63A" opacity=".9"/>' +
         '<circle cx="142" cy="60" r="2.2" fill="#FFF8D8" opacity=".9"/>' +
         '</svg>'
+    },
+    {
+      name:"로열피닉스", tag:"황금 불꽃의 왕", aura:"#FFC63A",
+      svg:'<svg viewBox="0 0 200 200" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">' +
+        '<defs>' +
+        '<linearGradient id="p9a" x1=".2" y1="0" x2=".8" y2="1"><stop offset="0" stop-color="#FFE07A"/><stop offset=".45" stop-color="#FF8A2E"/><stop offset="1" stop-color="#C4123A"/></linearGradient>' +
+        '<linearGradient id="p9b" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#FFF6C4"/><stop offset=".55" stop-color="#FFC63A"/><stop offset="1" stop-color="#DE8609"/></linearGradient>' +
+        '<radialGradient id="p9c" cx="50%" cy="50%" r="50%"><stop offset="0" stop-color="#FFB03A" stop-opacity=".42"/><stop offset="1" stop-color="#FF3A6E" stop-opacity="0"/></radialGradient>' +
+        '</defs>' +
+        '<circle cx="100" cy="104" r="90" fill="url(#p9c)"/>' +
+        '<ellipse cx="100" cy="182" rx="40" ry="6" fill="#2A0A14" opacity=".3"/>' +
+        '<g fill="url(#p9a)" stroke="#7A0A22" stroke-width="2.2" stroke-linejoin="round">' +
+        '<path d="M86 108 C 60 96 34 70 16 36 C 46 52 70 62 88 72 C 84 84 84 98 86 108 Z"/>' +
+        '<path d="M114 108 C 140 96 166 70 184 36 C 154 52 130 62 112 72 C 116 84 116 98 114 108 Z"/>' +
+        '</g>' +
+        '<g fill="url(#p9b)" opacity=".85" stroke="#B2740A" stroke-width="1.4" stroke-linejoin="round">' +
+        '<path d="M78 96 C 58 82 42 60 30 34 C 52 52 70 64 82 74 Z"/>' +
+        '<path d="M122 96 C 142 82 158 60 170 34 C 148 52 130 64 118 74 Z"/>' +
+        '</g>' +
+        '<path d="M66 150 C 56 168 44 178 28 184 C 48 188 66 180 76 166 Z" fill="url(#p9a)" stroke="#7A0A22" stroke-width="2.2" stroke-linejoin="round"/>' +
+        '<path d="M100 152 C 96 170 92 180 86 190 C 100 184 106 174 108 160 Z" fill="url(#p9a)" stroke="#7A0A22" stroke-width="2.2" stroke-linejoin="round"/>' +
+        '<path d="M134 150 C 144 168 156 178 172 184 C 152 188 134 180 124 166 Z" fill="url(#p9a)" stroke="#7A0A22" stroke-width="2.2" stroke-linejoin="round"/>' +
+        '<ellipse cx="100" cy="136" rx="30" ry="34" fill="url(#p9a)" stroke="#7A0A22" stroke-width="2.8"/>' +
+        '<ellipse cx="100" cy="142" rx="18" ry="22" fill="#FFF6C4" opacity=".55"/>' +
+        '<circle cx="100" cy="128" r="8" fill="url(#p9b)" stroke="#B2740A" stroke-width="1.8"/>' +
+        '<circle cx="100" cy="128" r="3.2" fill="#FFFDE8"/>' +
+        '<path d="M72 118 C 64 128 62 142 66 152 L78 146 C 76 136 76 126 80 120 Z" fill="url(#p9a)" stroke="#7A0A22" stroke-width="2.2"/>' +
+        '<path d="M128 118 C 136 128 138 142 134 152 L122 146 C 124 136 124 126 120 120 Z" fill="url(#p9a)" stroke="#7A0A22" stroke-width="2.2"/>' +
+        '<circle cx="100" cy="80" r="32" fill="url(#p9a)" stroke="#7A0A22" stroke-width="2.8"/>' +
+        '<path d="M92 54 L84 26 L100 44 L108 22 L112 50 Z" fill="url(#p9b)" stroke="#B2740A" stroke-width="1.8" stroke-linejoin="round"/>' +
+        '<circle cx="88" cy="78" r="9" fill="#2A0A14"/><circle cx="112" cy="78" r="9" fill="#2A0A14"/>' +
+        '<circle cx="88" cy="79" r="5.6" fill="#FFC63A"/><circle cx="112" cy="79" r="5.6" fill="#FFC63A"/>' +
+        '<circle cx="88" cy="79" r="2.6" fill="#2A0A14"/><circle cx="112" cy="79" r="2.6" fill="#2A0A14"/>' +
+        '<circle cx="90" cy="76" r="2.2" fill="#fff"/><circle cx="114" cy="76" r="2.2" fill="#fff"/>' +
+        '<path d="M108 88 L126 92 L108 100 Z" fill="url(#p9b)" stroke="#B2740A" stroke-width="1.4" stroke-linejoin="round"/>' +
+        '<ellipse cx="70" cy="90" rx="6" ry="3.4" fill="#FF6A8A" opacity=".5"/>' +
+        '<ellipse cx="130" cy="90" rx="6" ry="3.4" fill="#FF6A8A" opacity=".5"/>' +
+        '<circle cx="36" cy="126" r="2.8" fill="#FFC63A"/><circle cx="170" cy="118" r="2.4" fill="#FFE07A"/>' +
+        '<circle cx="52" cy="52" r="2.2" fill="#FFF6C4"/><circle cx="152" cy="58" r="2.6" fill="#FFC63A"/>'
     },
     {
       name:"드래곤 마스터", tag:"전설의 드래곤", aura:"#FF6B3D",
@@ -1432,7 +1619,7 @@ a{color:inherit}
   ];
 
 
-  var FORM_NAMES = ["1단계", "2단계", "3단계", "4단계", "5단계", "최종"];
+  var FORM_NAMES = ["1단계", "2단계", "3단계", "4단계", "5단계", "6단계", "7단계", "8단계", "9단계", "최종"];
 
   function expState(){
     var s = stats();
@@ -1448,6 +1635,7 @@ a{color:inherit}
     return {
       stats: s, lv: lv, form: f, lvExp: lvExp, nextLvExp: nextLvExp,
       pct: Math.min(100, Math.round(inLv / span * 100)),
+      pendPct: Math.min(100, Math.round((inLv + (s.pending || 0)) / span * 100)),
       nextFormIdx: nextFormIdx, nextFormLv: nextFormLv, toForm: toForm,
       power: 120 + Math.floor(s.exp * 1.6) + f * 60
     };
@@ -1471,18 +1659,26 @@ a{color:inherit}
     $("statLv").textContent = String(st.lv);
     $("stage").innerHTML = mon.svg;
 
+    var pend = st.stats.pending || 0;
     $("expFill").style.width = st.pct + "%";
-    $("expNum").textContent = "EXP " + nf(st.stats.exp) + " / " + nf(st.nextLvExp);
+    if ($("expPend")) $("expPend").style.width = st.pendPct + "%";
+    $("expNum").textContent = "EXP " + nf(st.stats.exp) + " / " + nf(st.nextLvExp) + (pend > 0 ? " (+" + nf(pend) + " 대기)" : "");
     if (finalForm){
       $("expFill").style.width = "100%";
       $("expNum").textContent = "EXP " + nf(st.stats.exp);
       $("expNext").textContent = "최종 보스! 2/28 피날레 🏆";
+    } else if (pend > 0){
+      $("expNext").textContent = "엄마 확인 대기 중 ⏳ +" + nf(pend) + " EXP 예정";
     } else if (st.nextFormIdx >= 0){
       var q = Math.max(1, Math.ceil(st.toForm / PTS.daily));
       $("expNext").textContent = "진화까지 퀘스트 " + q + "개";
     } else {
       $("expNext").textContent = "최종 진화 완료!";
     }
+    var lockEl = $("expLock");
+    if (lockEl) lockEl.textContent = MOM_VIEW
+      ? "👩‍👦 승인하면 시윤이 레벨업 — 아래 승인 카드에서 확인해요"
+      : "🔒 엄마가 확인하고 승인하면 레벨업 & 새 캐릭터가 열려요!";
 
     var bossEl = $("boss");
     if (bossEl){
@@ -2172,6 +2368,7 @@ a{color:inherit}
     } else {
       lastLv = st.lv; lastForm = st.form;
     }
+    renderApprove();
     return st;
   }
 
@@ -2401,8 +2598,153 @@ a{color:inherit}
   } catch(e){}
   renderTT(ttInit);
 
+
+  /* ── 클라우드 동기화 (아이패드 ↔ 엄마 피클) ──────────────
+     저장 키를 통째로 올리고, 서버 쪽이 더 새로우면 내려받습니다.
+     아이패드는 파이어베이스로 바로, 피클 미니앱은 app.py(api/sync)를 거칩니다. */
+  var CLOUD_URL = "https://siyoon-winter-board-default-rtdb.firebaseio.com/boards/siyoon_8f3c91a4e7b25d09.json";
+  var SYNC_MODE = "direct";
+  var MOM_VIEW = false;
+  var AT_KEY = "cloud.at";
+  var applying = false, pushTimer = null, pulling = false;
+
+  function markLocal(k){
+    if (applying) return;
+    if (k.indexOf("siyun.") !== 0) return;
+    schedulePush();
+  }
+  function cloudAt(){ try { return parseInt(localStorage.getItem(AT_KEY), 10) || 0; } catch(e){ return 0; } }
+  function setCloudAt(v){ try { localStorage.setItem(AT_KEY, String(v)); } catch(e){} }
+  function snapshot(){
+    var out = {};
+    LS.keys().forEach(function(k){ out[k] = LS.get(k); });
+    return out;
+  }
+  function applyBoard(board){
+    if (!board || typeof board !== "object" || !board.keys) return false;
+    var seen = {}, changed = false;
+    applying = true;
+    Object.keys(board.keys).forEach(function(k){
+      if (k.indexOf("siyun.") !== 0) return;
+      seen[k] = 1;
+      if (LS.get(k) !== String(board.keys[k])){ LS.set(k, String(board.keys[k])); changed = true; }
+    });
+    LS.keys().forEach(function(k){ if (!seen[k]){ LS.del(k); changed = true; } });
+    applying = false;
+    setCloudAt(board.updatedAt || Date.now());
+    return changed;
+  }
+  function pushBoard(){
+    var payload = { updatedAt: Date.now(), keys: snapshot() };
+    setCloudAt(payload.updatedAt);
+    var body = JSON.stringify(payload);
+    var req = (SYNC_MODE === "backend")
+      ? fetch("api/sync", { method: "POST", headers: { "Content-Type": "application/json" }, body: body })
+      : fetch(CLOUD_URL, { method: "PUT", headers: { "Content-Type": "application/json" }, body: body, cache: "no-store" });
+    req.catch(function(){});
+  }
+  function schedulePush(){
+    if (applying) return;
+    if (pushTimer) clearTimeout(pushTimer);
+    pushTimer = setTimeout(function(){ pushTimer = null; pushBoard(); }, 300);
+  }
+  function pullBoard(){
+    if (pulling) return;
+    pulling = true;
+    var url = (SYNC_MODE === "backend") ? "api/sync" : (CLOUD_URL + "?t=" + Date.now());
+    fetch(url, { cache: "no-store" }).then(function(r){ return r.json(); }).then(function(data){
+      pulling = false;
+      var board = data;
+      if (SYNC_MODE === "backend" && data && data.board) board = data.board;
+      if (!board || !board.keys || !board.updatedAt) return;
+      if (board.updatedAt > cloudAt() && applyBoard(board)) refresh(false);
+    }).catch(function(){ pulling = false; });
+  }
+  function startSync(){
+    var d = window.initialData;
+    var first = d ? (d.board || d) : null;
+    if (first && first.updatedAt && first.updatedAt > cloudAt() && applyBoard(first)) refresh(false);
+    pullBoard();
+    setInterval(pullBoard, 10000);
+    document.addEventListener("visibilitychange", function(){ if (!document.hidden) pullBoard(); });
+  }
+
+  /* ── 엄마 승인 카드 (엄마 피클 화면에만 그려집니다) ──────
+     siyun.approved.<날짜> = "1" 인 날의 점수만 확정 EXP가 됩니다. */
+  function isApproved(d){ return LS.get("siyun.approved." + d) === "1"; }
+  function renderApprove(){
+    var host = $("apList");
+    if (!host) return;
+    var t = iso(todayDate());
+    var rows = [];
+    var n = dailyDoneCount(), pts = dailyPts();
+    if (n > 0 || isApproved(t)) rows.push({ d: t, today: true, done: n, pts: pts, ok: isApproved(t) });
+    var past = [];
+    LS.keys().forEach(function(k){
+      if (k.indexOf("siyun.day.") !== 0 || LS.get(k) !== "1") return;
+      var d = k.slice(10);
+      if (d === t || isApproved(d)) return;
+      var p = parseInt(LS.get("siyun.pts." + d), 10);
+      past.push({ d: d, pts: isNaN(p) ? PTS.day : p });
+    });
+    past.sort(function(a, b){ return a.d < b.d ? 1 : -1; });
+    past.slice(0, 5).forEach(function(r){ rows.push({ d: r.d, today: false, done: -1, pts: r.pts, ok: false }); });
+
+    var wait = [];
+    rows.forEach(function(r){ if (!r.ok) wait.push(r); });
+    var waitExp = 0;
+    wait.forEach(function(r){ waitExp += r.pts; });
+    if ($("apSub")) $("apSub").textContent = wait.length
+      ? ("승인 대기 " + wait.length + "건 · +" + nf(waitExp) + " EXP")
+      : "오늘 승인 끝! ✅";
+
+    host.textContent = "";
+    if (!rows.length){
+      var empty = document.createElement("p");
+      empty.className = "ap-empty";
+      empty.textContent = "아직 체크한 미션이 없어요. 시윤이가 체크하면 여기로 올라옵니다.";
+      host.appendChild(empty);
+      return;
+    }
+    rows.forEach(function(r){
+      var row = document.createElement("div");
+      row.className = "ap-row" + (r.ok ? " ok" : "");
+
+      var when = document.createElement("div");
+      when.className = "ap-when";
+      var wb = document.createElement("b");
+      wb.textContent = r.today ? "오늘" : "지난날";
+      var wi = document.createElement("i");
+      var dd = parseISO(r.d);
+      wi.textContent = md(dd) + " (" + DOW[dd.getDay()] + ")";
+      when.appendChild(wb); when.appendChild(wi);
+
+      var mid = document.createElement("div");
+      mid.className = "ap-mid";
+      var mb = document.createElement("b");
+      mb.textContent = (r.done >= 0 ? r.done + "개 완료 · " : "") + "+" + nf(r.pts) + " EXP";
+      var mi = document.createElement("i");
+      mi.textContent = r.ok ? "승인 완료 · 확정 EXP에 들어갔어요" : "엄마 확인 대기 중 ⏳";
+      mid.appendChild(mb); mid.appendChild(mi);
+
+      var btn = document.createElement("button");
+      btn.type = "button";
+      btn.className = "ap-btn" + (r.ok ? " got" : "");
+      btn.textContent = r.ok ? "승인 취소" : "✅ 승인";
+      btn.addEventListener("click", function(){
+        if (isApproved(r.d)) LS.del("siyun.approved." + r.d);
+        else LS.set("siyun.approved." + r.d, "1");
+        refresh(false);
+      });
+
+      row.appendChild(when); row.appendChild(mid); row.appendChild(btn);
+      host.appendChild(row);
+    });
+  }
+
   /* ── 시작 ────────────────────────────── */
   refresh(false);
+  startSync();
 
   var initTab = "today";
   try {
