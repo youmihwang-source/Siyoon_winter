@@ -1207,37 +1207,90 @@ a{color:inherit}
     return n;
   }
   function allDailyDone(){ return dailyDoneCount() === DAILY.length; }
+  /* 그 날짜에 체크한 데일리 점수 합 — siyun.quest.<id>가 그 날짜인 퀘스트만 */
+  function dailyPtsFor(day){
+    var sum = 0;
+    for (var i = 0; i < DAILY.length; i++){
+      if (LS.get("siyun.quest." + DAILY[i].id) === day) sum += ptsOf(DAILY[i], PTS.daily);
+    }
+    return sum;
+  }
   function syncStamp(){
     var day = iso(todayDate());
     var key = "siyun.day." + day;
+    var pts = dailyPts();
+    /* 10개를 다 채우지 않아도 그날 받은 점수는 무조건 저장합니다.
+       이래야 날짜가 넘어가도 어제 점수가 사라지지 않습니다.
+       (siyun.day.<날짜>는 온종일 다 채운 날에만 "1" — 도장 표시용) */
+    if (pts > 0) LS.set("siyun.pts." + day, String(pts));
+    else if (LS.get("siyun.pts." + day) != null) LS.del("siyun.pts." + day);
     if (allDailyDone()){
       if (!LS.get("siyun.start")) LS.set("siyun.start", day);
       LS.set(key, "1");
-      /* 그날 실제로 받은 점수를 같이 저장 — 내일도 같은 값으로 남습니다 */
-      LS.set("siyun.pts." + day, String(dailyPts()));
     } else if (LS.get(key) === "1"){
       LS.set(key, "0");
     }
   }
+  /* 자정을 넘긴 순간, 닫히는 날의 점수를 마저 남겨 둡니다 */
+  function sealDay(day){
+    if (!day || day === iso(todayDate())) return;
+    var have = parseInt(LS.get("siyun.pts." + day), 10);
+    if (!isNaN(have) && have > 0) return;
+    var p = dailyPtsFor(day);
+    if (p > 0) LS.set("siyun.pts." + day, String(p));
+  }
+  /* 예전 판에서 점수가 저장되지 않은 지난날을 퀘스트 체크 기록으로 되살립니다 */
+  function repairPts(){
+    var t = iso(todayDate()), days = {}, fixed = false;
+    for (var i = 0; i < DAILY.length; i++){
+      var d = LS.get("siyun.quest." + DAILY[i].id);
+      if (!d || d === t) continue;
+      if (LS.get("siyun.day." + d) === "1") continue;   /* 도장 찍힌 날은 그대로 */
+      days[d] = 1;
+    }
+    Object.keys(days).forEach(function(d){
+      var have = parseInt(LS.get("siyun.pts." + d), 10);
+      if (!isNaN(have) && have > 0) return;
+      var p = dailyPtsFor(d);
+      if (p > 0){ LS.set("siyun.pts." + d, String(p)); fixed = true; }
+    });
+    return fixed;
+  }
 
-  /* 누적 계산 — 저장값에서 매번 다시 (2/28 이후 스탬프는 이번 판에 안 셈) */
+  /* 누적 계산 — 저장값에서 매번 다시 (2/28 이후 스탬프는 이번 판에 안 셈)
+     · 지난날은 siyun.pts.<날짜>가 있으면 그 값을 그대로 셉니다. 10개를 다 못 채운 날도
+       그날 한 만큼이 들어갑니다. siyun.day.<날짜>는 "온종일 클리어" 도장일 뿐입니다.
+     · 승인(siyun.approved.<날짜>)된 날만 확정 EXP, 나머지는 대기 EXP. */
   function stats(){
     var t = iso(todayDate());
     var pastDays = 0, todayStamped = false, weeklyDone = 0, weeklyExp = 0;
     var okPastExp = 0, waitPastExp = 0, okDays = 0, waitDays = 0;
+    var counted = {};
     LS.keys().forEach(function(k){
       var v = LS.get(k);
-      if (k.indexOf("siyun.day.") === 0 && v === "1"){
-        var d = k.slice(10);
-        if (parseISO(d) > SEASON_END) return;
-        /* 그날 저장된 점수(퀘스트별 pts 합). 예전 기록은 150으로 계산 */
-        var savedPts = parseInt(LS.get("siyun.pts." + d), 10);
-        var dayPts = isNaN(savedPts) ? PTS.day : savedPts;
-        if (isApproved(d)){ okDays++; okPastExp += dayPts; }
-        else { waitDays++; waitPastExp += dayPts; }
-        if (k === "siyun.day." + t) todayStamped = true;
-        else pastDays++;
-      }
+      if (k.indexOf("siyun.day.") !== 0 || v !== "1") return;
+      var d = k.slice(10);
+      if (parseISO(d) > SEASON_END) return;
+      counted[d] = 1;
+      if (d === t){ todayStamped = true; return; }   /* 오늘 점수는 아래 todayPts로 */
+      pastDays++;
+      /* 그날 저장된 점수(퀘스트별 pts 합). 예전 기록은 150으로 계산 */
+      var savedPts = parseInt(LS.get("siyun.pts." + d), 10);
+      var dayPts = isNaN(savedPts) ? PTS.day : savedPts;
+      if (isApproved(d)){ okDays++; okPastExp += dayPts; }
+      else { waitDays++; waitPastExp += dayPts; }
+    });
+    /* 도장은 못 받았어도 그날 체크해서 받은 점수는 지난날 EXP로 남습니다 */
+    LS.keys().forEach(function(k){
+      if (k.indexOf("siyun.pts.") !== 0) return;
+      var d = k.slice(10);
+      if (d === t || counted[d]) return;
+      if (parseISO(d) > SEASON_END) return;
+      var p = parseInt(LS.get(k), 10);
+      if (isNaN(p) || p <= 0) return;
+      counted[d] = 1;
+      if (isApproved(d)){ okDays++; okPastExp += p; }
+      else { waitDays++; waitPastExp += p; }
     });
     WEEKLY.forEach(function(q){
       if (isDone(q, "w")){ weeklyDone++; weeklyExp += ptsOf(q, PTS.weekly); }
@@ -3010,6 +3063,7 @@ a{color:inherit}
       if (SYNC_MODE === "backend" && data && data.board) board = data.board;
       if (!board || !board.keys || !board.updatedAt) return;
       if (board.updatedAt > cloudAt() && applyBoard(board)) refresh(false);
+      if (repairPts()) refresh(false);   /* 예전에 저장 안 된 지난날 점수 되살리기 */
     }).catch(function(){ pulling = false; });
   }
   function startSync(){
@@ -3031,13 +3085,23 @@ a{color:inherit}
     var rows = [];
     var n = dailyDoneCount(), pts = dailyPts();
     if (n > 0 || isApproved(t)) rows.push({ d: t, today: true, done: n, pts: pts, ok: isApproved(t) });
-    var past = [];
+    /* 지난날: 도장(10/10)을 못 받았어도 그날 점수가 있으면 승인 목록에 올립니다 */
+    var past = [], seen = {};
+    function addPast(d, p){
+      if (d === t || seen[d] || isApproved(d)) return;
+      if (parseISO(d) > SEASON_END || !(p > 0)) return;
+      seen[d] = 1;
+      past.push({ d: d, pts: p });
+    }
     LS.keys().forEach(function(k){
-      if (k.indexOf("siyun.day.") !== 0 || LS.get(k) !== "1") return;
-      var d = k.slice(10);
-      if (d === t || isApproved(d)) return;
-      var p = parseInt(LS.get("siyun.pts." + d), 10);
-      past.push({ d: d, pts: isNaN(p) ? PTS.day : p });
+      var v = LS.get(k);
+      if (k.indexOf("siyun.day.") === 0 && v === "1"){
+        var d0 = k.slice(10);
+        var p0 = parseInt(LS.get("siyun.pts." + d0), 10);
+        addPast(d0, isNaN(p0) ? PTS.day : p0);
+      } else if (k.indexOf("siyun.pts.") === 0){
+        addPast(k.slice(10), parseInt(v, 10));
+      }
     });
     past.sort(function(a, b){ return a.d < b.d ? 1 : -1; });
     past.slice(0, 5).forEach(function(r){ rows.push({ d: r.d, today: false, done: -1, pts: r.pts, ok: false }); });
@@ -3109,6 +3173,7 @@ a{color:inherit}
   setInterval(function(){
     var d = iso(todayDate());
     if (d !== drawnDay){
+      sealDay(drawnDay);      /* 자정을 넘겼으면 어제 점수를 먼저 남깁니다 */
       drawnDay = d;
       lastForm = null; lastLv = null;
       refresh(false);
