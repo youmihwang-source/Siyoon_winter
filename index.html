@@ -41,6 +41,9 @@
   --tt-today:rgba(11,138,110,.055);
   --tt-we:rgba(147,98,0,.045);
   --tt-now:#E4572E;
+  /* 오늘의 필수 배지 */
+  --pin-line:#D4491F; --pin-glow:rgba(212,73,31,.10);
+  --pin-b1:#E4572E; --pin-b2:#BE3009; --pin-tx:#FFFFFF;
 }
 @media (prefers-color-scheme: dark){
   :root{
@@ -71,6 +74,8 @@
     --tt-today:rgba(87,214,184,.07);
     --tt-we:rgba(255,224,122,.05);
     --tt-now:#FF8A5F;
+    --pin-line:#FF8E68; --pin-glow:rgba(255,142,104,.13);
+    --pin-b1:#FF9C74; --pin-b2:#E4572E; --pin-tx:#2A1108;
   }
 }
 *{box-sizing:border-box}
@@ -295,6 +300,35 @@ a{color:inherit}
 .qcard.on .qem{background:var(--paper)}
 .qcard.on .qcheck{border-style:solid; border-color:var(--c); color:var(--c); background:var(--paper)}
 .qcard.on .qcheck svg{opacity:1; transform:scale(1)}
+/* ── 오늘의 필수 (화=독서록 · 토=일기) ── */
+.qcard.pin{
+  --c:var(--coral); --cs:var(--coral-soft);
+  position:relative; border:2px solid var(--pin-line);
+  box-shadow:0 0 0 4px var(--pin-glow), 0 8px 18px rgba(190,60,20,.16);
+}
+.qcard.pin.on{background:var(--coral-soft)}
+.qpin{
+  display:flex; align-items:center; gap:6px;
+  padding:5px 11px; background:linear-gradient(100deg,var(--pin-b1),var(--pin-b2));
+  color:var(--pin-tx); font-size:11px; font-weight:900; letter-spacing:-.01em;
+  line-height:1.5;
+}
+.qpin b{font-weight:900}
+.qpin span{margin-left:auto; font-size:10px; font-weight:800; opacity:.92; white-space:nowrap}
+/* ── 밤 9시 타임어택 ── */
+.racewrap{
+  display:flex; align-items:flex-start; gap:8px;
+  padding:9px 12px; border-radius:15px;
+  background:var(--paper); border:1px solid var(--line); box-shadow:var(--shadow);
+  font-size:11.5px; font-weight:800; color:var(--ink-2); line-height:1.45;
+}
+.racewrap .rem{flex:0 0 auto; font-size:13px; line-height:1.25}
+.racewrap b{color:var(--coral); font-weight:900; font-variant-numeric:tabular-nums}
+.racewrap.win{background:var(--coral-soft); border-color:transparent}
+.racewrap.win, .racewrap.win b{color:var(--coral)}
+.racewrap.late{background:var(--paper); border-style:dashed}
+.racewrap.late b{color:var(--ink-2)}
+.whint{margin:-4px 3px 0; font-size:11px; font-weight:800; color:var(--coral)}
 .qchips{padding:0 10px 10px; display:grid; gap:6px}
 .tgrp{display:block}
 .tgrp em{display:block; font-style:normal; font-size:10px; font-weight:800; color:var(--ink-2); margin-bottom:3px}
@@ -796,8 +830,8 @@ a{color:inherit}
 </style>
 </head>
 <body>
-<div class="app">
 <noscript><p class="noscript">이 화면은 자바스크립트로 움직여요.<br>파일 앱 미리보기에서는 작동하지 않으니, 사파리나 HTML을 열 수 있는 앱에서 열어 주세요.</p></noscript>
+<div class="app">
 
   <div class="head">
     <div class="top">
@@ -855,12 +889,14 @@ a{color:inherit}
       <span class="qcount" id="qCount">0/11</span>
     </div>
     <div class="qbar" id="qbar" role="status"></div>
+    <div class="racewrap" id="race" role="status" hidden></div>
     <div class="qlist" id="dailyList"></div>
 
     <div class="qhead" style="margin-top:4px">
       <h2>이번 주</h2>
       <span class="qcount" id="wkCount">0/2</span>
     </div>
+    <p class="whint" id="wkHint" hidden></p>
     <div class="qlist" id="weeklyList"></div>
   </section>
 
@@ -1121,6 +1157,17 @@ a{color:inherit}
   ];
   var WEEKLY_ID = {};
   for (var wi = 0; wi < WEEKLY.length; wi++) WEEKLY_ID[WEEKLY[wi].id] = 1;
+
+  /* ── 요일 필수 퀘스트 ───────────────────
+     화요일 = 독서록, 토요일 = 일기. 그날은 맨 위에 빨간 배지로 띄우고,
+     이걸 끝내야 그날 도장이 찍힙니다. 2026-12-16부터 적용 (오늘 12-15는 예전 규칙 그대로). */
+  var RULE_FROM = "2026-12-16";
+  var REQ_DAY = {
+    2: { id:"booklog", emoji:"📖", name:"독서록 쓰기", hint:"읽은 책 하나를 글로" },   /* 화요일 */
+    6: { id:"diary",   emoji:"✏️", name:"일기 쓰기",   hint:"오늘 있었던 일" }        /* 토요일 */
+  };
+  /* 밤 9시 전에 그날 퀘스트를 다 끝내면 주는 보너스 */
+  var BONUS9 = 50;
   var PRESETS = [
     "피라밍크스 큐브 사기",
     "큐브 책 사기",
@@ -1201,7 +1248,8 @@ a{color:inherit}
       LS.set(k, scope === "d" ? iso(todayDate()) : "1");
       if (!LS.get("siyun.start")) LS.set("siyun.start", iso(todayDate()));
     }
-    if (scope === "d") syncStamp();
+    /* 위클리(화 독서록·토 일기)가 오늘 필수인 날도 도장 조건이 걸리므로 항상 다시 계산합니다 */
+    syncStamp();
   }
 
   function dailyDoneCount(){
@@ -1209,7 +1257,57 @@ a{color:inherit}
     for (var i = 0; i < DAILY.length; i++) if (isDone(DAILY[i], "d")) n++;
     return n;
   }
-  function allDailyDone(){ return dailyDoneCount() === DAILY.length; }
+  /* ── 규칙 도우미 (요일 필수 · 밤 9시 보너스) ── */
+  function rulesOn(day){ return String(day || iso(todayDate())) >= RULE_FROM; }
+  function clockNow(){ return new Date(); }
+  function weekById(id){
+    for (var i = 0; i < WEEKLY.length; i++) if (WEEKLY[i].id === id) return WEEKLY[i];
+    return null;
+  }
+  /* 오늘의 필수 퀘스트 — 화요일 독서록 / 토요일 일기, 그 외엔 null.
+     위클리 퀘스트를 그대로 쓰되 이름·이모지를 오늘 필수판으로 바꿔 돌려줍니다. */
+  function reqQuest(){
+    var d = iso(todayDate());
+    if (!rulesOn(d)) return null;
+    var r = REQ_DAY[todayDate().getDay()];
+    if (!r) return null;
+    var q = weekById(r.id);
+    if (!q) return null;
+    var out = {};
+    for (var k in q) out[k] = q[k];
+    out.emoji = r.emoji; out.name = r.name; out.hint = r.hint; out.pin = true;
+    return out;
+  }
+  function reqDone(){
+    var q = reqQuest();
+    return q ? isDone(q, "w") : true;
+  }
+  /* 오늘 퀘스트를 전부 끝냈나 — 요일 필수가 있으면 그것까지 끝내야 합니다 */
+  function allDailyDone(){ return dailyDoneCount() === DAILY.length && reqDone(); }
+
+  /* ── 밤 9시(21:00) 전 완료 보너스 ──────────
+     그날 퀘스트를 처음 다 끝낸 시각을 siyun.alldone.<날짜>에 "HH:MM"으로 남깁니다.
+     21:00 전이면 +50 EXP — 엄마 승인(siyun.appts)을 거친 뒤에만 확정 EXP가 됩니다. */
+  function alldoneKey(day){ return "siyun.alldone." + day; }
+  function markAllDone(day){
+    if (!rulesOn(day)) return;
+    if (LS.get(alldoneKey(day))) return;      /* 그날 처음 다 끝낸 시각만 남겨요 */
+    var n = clockNow();
+    LS.set(alldoneKey(day), pad(n.getHours()) + ":" + pad(n.getMinutes()));
+  }
+  function doneAt(day){
+    var v = LS.get(alldoneKey(day));
+    return v ? String(v) : "";
+  }
+  function dayBonus(day){
+    if (!rulesOn(day)) return 0;
+    if (LS.get("siyun.day." + day) !== "1") return 0;   /* 그날을 도장(전부 완료)까지 끝낸 날만 */
+    var v = doneAt(day);
+    if (!v) return 0;
+    var h = parseInt(v.split(":")[0], 10);
+    if (isNaN(h)) return 0;
+    return (h < 21) ? BONUS9 : 0;
+  }
   /* 그 날짜에 체크한 데일리 점수 합 — siyun.quest.<id>가 그 날짜인 퀘스트만 */
   function dailyPtsFor(day){
     var sum = 0;
@@ -1230,6 +1328,7 @@ a{color:inherit}
     if (allDailyDone()){
       if (!LS.get("siyun.start")) LS.set("siyun.start", day);
       LS.set(key, "1");
+      markAllDone(day);   /* 9시 전이면 +50 보너스가 걸리도록 끝낸 시각을 남깁니다 */
     } else if (LS.get(key) === "1"){
       LS.set(key, "0");
     }
@@ -1309,12 +1408,13 @@ a{color:inherit}
     var pastDays = 0, todayStamped = false, weeklyDone = 0;
     var okPastExp = 0, waitPastExp = 0, okDays = 0, waitDays = 0;
     var counted = {};
-    /* 승인한 점수까지만 확정, 넘는 점수는 대기 */
+    /* 승인한 점수까지만 확정, 넘는 점수는 대기 — 9시 전 완료 보너스도 그날 점수에 더해서 */
     function addPast(d, dayPts){
-      if (!(dayPts > 0)) return;
-      var conf = approvedDayPts(d, dayPts);
+      var total = dayPts + dayBonus(d);
+      if (!(total > 0)) return;
+      var conf = approvedDayPts(d, total);
       if (conf > 0){ okDays++; okPastExp += conf; }
-      if (dayPts > conf){ waitDays++; waitPastExp += dayPts - conf; }
+      if (total > conf){ waitDays++; waitPastExp += total - conf; }
     }
     LS.keys().forEach(function(k){
       var v = LS.get(k);
@@ -1353,9 +1453,11 @@ a{color:inherit}
     var inSeason = todayDate() <= SEASON_END;
     var checks = inSeason ? dailyDoneCount() : 0;
     var todayPts = inSeason ? dailyPts() : 0;
-    var todayConf = approvedDayPts(t, todayPts);
+    var todayBonus = inSeason ? dayBonus(t) : 0;
+    var todayTotal = todayPts + todayBonus;
+    var todayConf = approvedDayPts(t, todayTotal);
     var exp = okPastExp + weekConf + todayConf;
-    var pending = waitPastExp + (weekExp - weekConf) + (todayPts - todayConf);
+    var pending = waitPastExp + (weekExp - weekConf) + (todayTotal - todayConf);
     return {
       exp: exp,
       pending: pending,
@@ -1368,6 +1470,7 @@ a{color:inherit}
       todayStamped: todayStamped,
       todayApproved: isApproved(t),
       todayApprovedPts: todayConf,
+      todayBonus: todayBonus,
       pastDays: pastDays,
       okDays: okDays,
       waitDays: waitDays
@@ -2225,17 +2328,31 @@ a{color:inherit}
   /* ── 퀘스트 카드 ─────────────────────── */
   var openTimes = {};
 
-  function questCard(q, scope, tagText, pts){
+  function questCard(q, scope, tagText, pts, opts){
     var done = isDone(q, scope);
+    var pin = !!(opts && opts.pin);
     var card = document.createElement("div");
-    card.className = "qcard " + q.c + (done ? " on" : "");
+    card.className = "qcard " + q.c + (done ? " on" : "") + (pin ? " pin" : "");
+
+    /* 오늘의 필수 카드 — 맨 위에 빨간 배지를 달아요 */
+    if (pin){
+      var rib = document.createElement("div");
+      rib.className = "qpin";
+      var rb = document.createElement("b");
+      rb.textContent = done ? "⭐ 오늘의 필수 완료!" : "⭐ 오늘의 필수!";
+      var rs = document.createElement("span");
+      rs.textContent = done ? "이걸 했으니 도장 조건 끝" : "이걸 해야 오늘 도장";
+      rib.appendChild(rb); rib.appendChild(rs);
+      card.appendChild(rib);
+    }
 
     function flip(){
       var wasDone = isDone(q, scope);
       var before = expState();
       toggle(q, scope);
-      refresh(scope === "d" && before.stats.todayStamped === false && allDailyDone());
+      refresh(before.stats.todayStamped === false && allDailyDone());
       if (wasDone) toast("체크 풀었어", "다시 하면 또 누르면 돼");
+      else if (pin) toast("오늘의 필수 끝! ⭐", allDailyDone() ? "오늘 도장 조건 다 채웠어 🎉" : "이제 나머지 퀘스트만 남았어");
       else toast("완료! 멋져 ✨", "스스로 끝까지 하고 눌렀지? 🤙");
     }
 
@@ -2377,7 +2494,7 @@ a{color:inherit}
             toast("이폴리 " + t.n + "개! +" + t.pts, "오늘도 영어 완료 🇺🇸");
           }
           if (scope === "d") syncStamp();
-          refresh(scope === "d" && before.stats.todayStamped === false && allDailyDone());
+          refresh(before.stats.todayStamped === false && allDailyDone());
         });
         tierBox.appendChild(tie);
       });
@@ -2388,26 +2505,75 @@ a{color:inherit}
   }
 
   function renderQuests(){
+    var req = reqQuest();          /* 화요일 독서록 / 토요일 일기 — 오늘의 필수 */
     var dl = $("dailyList");
     dl.textContent = "";
+    if (req) dl.appendChild(questCard(req, "w", null, PTS.weekly, { pin:true }));
     DAILY.forEach(function(q){ dl.appendChild(questCard(q, "d", null, PTS.daily)); });
 
     var wl = $("weeklyList");
     wl.textContent = "";
-    WEEKLY.forEach(function(q){ wl.appendChild(questCard(q, "w", null, PTS.weekly)); });
+    WEEKLY.forEach(function(q){
+      if (req && q.id === req.id) return;   /* 오늘 필수로 위에 올린 퀘스트는 여기서는 빼요 */
+      wl.appendChild(questCard(q, "w", null, PTS.weekly));
+    });
 
-    var n = dailyDoneCount();
-    $("qCount").textContent = n + "/" + DAILY.length;
+    var hint = $("wkHint");
+    if (hint){
+      if (req){ hint.hidden = false; hint.textContent = "⭐ " + req.emoji + " " + req.name + "는 오늘 필수 — 맨 위에서 체크해요"; }
+      else { hint.hidden = true; hint.textContent = ""; }
+    }
 
-    var wn = 0;
-    WEEKLY.forEach(function(q){ if (isDone(q, "w")) wn++; });
-    $("wkCount").textContent = wn + "/" + WEEKLY.length;
+    var n = dailyDoneCount() + (req && isDone(req, "w") ? 1 : 0);
+    var ntot = DAILY.length + (req ? 1 : 0);
+    $("qCount").textContent = n + "/" + ntot;
+
+    var wn = 0, wtot = 0;
+    WEEKLY.forEach(function(q){
+      if (req && q.id === req.id) return;
+      wtot++;
+      if (isDone(q, "w")) wn++;
+    });
+    $("wkCount").textContent = wn + "/" + wtot;
 
     var bar = $("qbar");
-    bar.className = "qbar" + (n === DAILY.length ? " done" : "");
-    if (n === DAILY.length) bar.textContent = "오늘 다 했어! 스탬프 + " + nf(dailyPts()) + " EXP 🎉";
-    else if (n === 0) bar.textContent = "오늘 " + DAILY.length + "개 중에 뭐부터 할까?";
-    else bar.textContent = (DAILY.length - n) + "개만 더 하면 오늘 스탬프!";
+    var baseDone = dailyDoneCount() === DAILY.length;
+    var reqOk = !req || isDone(req, "w");
+    bar.className = "qbar" + (baseDone && reqOk ? " done" : "");
+    if (baseDone && reqOk) bar.textContent = "오늘 다 했어! 스탬프 + " + nf(dailyPts() + dayBonus(iso(todayDate()))) + " EXP" + (dayBonus(iso(todayDate())) ? " (⏰ 보너스 포함)" : "") + " 🎉";
+    else if (baseDone && !reqOk) bar.textContent = "⭐ " + req.name + "만 하면 오늘 스탬프!";
+    else if (n === 0) bar.textContent = "오늘 " + ntot + "개 중에 뭐부터 할까?";
+    else bar.textContent = (DAILY.length - dailyDoneCount()) + "개만 더 하면 오늘 스탬프!";
+
+    renderRace();
+  }
+
+  /* ── 밤 9시 타임어택 안내 ─────────────── */
+  function renderRace(){
+    var el = $("race");
+    if (!el) return;
+    var d = iso(todayDate());
+    if (!rulesOn(d) || todayDate() > SEASON_END){ el.hidden = true; return; }
+    el.hidden = false;
+    var now = clockNow();
+    var nowM = now.getHours() * 60 + now.getMinutes();
+    var left = 21 * 60 - nowM;
+    var all = allDailyDone();
+    var bonus = dayBonus(d);
+    el.className = "racewrap";
+    if (bonus > 0){
+      el.className = "racewrap win";
+      el.innerHTML = '<span class="rem" aria-hidden="true">⏰</span><span><b>9시 전 완료!</b> 보너스 <b>+' + BONUS9 + ' EXP</b> 받았어 (' + doneAt(d) + ' 완료) 🎉</span>';
+    } else if (nowM >= 21 * 60){
+      el.className = "racewrap late";
+      el.innerHTML = '<span class="rem" aria-hidden="true">⏰</span><span>' +
+        (all ? "9시를 넘겨서 끝났어 — 오늘은 보너스 없이 기본 점수만" : "9시가 넘었어 — 내일은 9시 전에 다 끝내보자!") + '</span>';
+    } else {
+      var hh = Math.floor(left / 60), mm = left % 60;
+      var txt = (hh > 0 ? hh + "시간 " : "") + mm + "분";
+      el.innerHTML = '<span class="rem" aria-hidden="true">⏰</span><span>밤 <b>9시</b>까지 <b>' + txt +
+        '</b> 남았어 — 오늘 다 끝내면 <b>+' + BONUS9 + ' EXP</b> 보너스!</span>';
+    }
   }
 
   /* ── 방학 스탬프 ─────────────────────── */
@@ -3143,12 +3309,15 @@ a{color:inherit}
     var rows = [];
 
     function dayRow(d, pts, done){
-      if (!(pts > 0) && !isApproved(d)) return;
-      var ap = isApproved(d), conf = approvedDayPts(d, pts);
+      var bonus = dayBonus(d);          /* 밤 9시 전 완료 보너스 */
+      var total = pts + bonus;
+      if (!(total > 0) && !isApproved(d)) return;
+      var ap = isApproved(d), conf = approvedDayPts(d, total);
       rows.push({
-        kind: "day", key: d, d: d, today: d === t, done: done,
-        title: (done >= 0 ? done + "개 완료 · " : "") + "+" + nf(pts) + " EXP",
-        pts: pts, conf: conf, approved: ap, full: ap && conf >= pts
+        kind: "day", key: d, d: d, today: d === t, done: done, bonus: bonus,
+        title: (done >= 0 ? done + "개 완료 · " : "") + "+" + nf(total) + " EXP" +
+          (bonus > 0 ? " (⏰ " + doneAt(d) + " 완료 +" + bonus + ")" : ""),
+        pts: total, conf: conf, approved: ap, full: ap && conf >= total
       });
     }
 
@@ -3159,7 +3328,8 @@ a{color:inherit}
       if (d === t || seen[d]) return;
       if (parseISO(d) > SEASON_END || !(p > 0)) return;
       seen[d] = 1;
-      if (isApproved(d) && approvedDayPts(d, p) >= p) return;   /* 다 승인된 날은 목록에서 빠짐 */
+      var tot = p + dayBonus(d);
+      if (isApproved(d) && approvedDayPts(d, tot) >= tot) return;   /* 다 승인된 날은 목록에서 빠짐 */
       past.push({ d: d, pts: p });
     }
     LS.keys().forEach(function(k){
@@ -3277,6 +3447,7 @@ a{color:inherit}
       refresh(false);
       renderTT(ttMode);
     }
+    renderRace();   /* 밤 9시까지 남은 시간 · 보너스 안내를 1분마다 새로 */
     if (ttNowEl){
       var cfg = (ttMode === "school") ? TT_SCHOOL : TT_VAC;
       var sp = (cfg.to - cfg.from) / 60;
