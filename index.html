@@ -328,6 +328,22 @@ a{color:inherit}
 .racewrap.win, .racewrap.win b{color:var(--coral)}
 .racewrap.late{background:var(--paper); border-style:dashed}
 .racewrap.late b{color:var(--ink-2)}
+/* ── 취침 세이브 · 세이브 콤보 · S랭크 ── */
+.savewrap{
+  display:flex; align-items:flex-start; gap:8px;
+  padding:9px 12px; border-radius:15px;
+  background:var(--paper); border:1px solid var(--line); box-shadow:var(--shadow);
+  font-size:11.5px; font-weight:800; color:var(--ink-2); line-height:1.45;
+}
+.savewrap .rem{flex:0 0 auto; font-size:13px; line-height:1.25}
+.savewrap b{color:var(--violet); font-weight:900; font-variant-numeric:tabular-nums}
+.savewrap.win{background:var(--violet-soft); border-color:transparent}
+.savewrap.win, .savewrap.win b{color:var(--violet)}
+.savewrap.hot{background:linear-gradient(100deg,var(--violet-soft),#FFE7CC); border-color:transparent}
+.savewrap.s{background:linear-gradient(100deg,#FFF0B8,#FFCF63); border-color:transparent; color:#6B4600}
+.savewrap.s, .savewrap.s b{color:#6B4600}
+.savewrap.late{background:var(--paper); border-style:dashed}
+.savewrap.late b{color:var(--ink-2)}
 .whint{margin:-4px 3px 0; font-size:11px; font-weight:800; color:var(--coral)}
 .qchips{padding:0 10px 10px; display:grid; gap:6px}
 .tgrp{display:block}
@@ -340,7 +356,7 @@ a{color:inherit}
 }
 .tchip.sel{background:var(--c); color:var(--bg); border-color:transparent}
 .tchip.clear{min-height:32px; font-size:11px; color:var(--ink-2); border-style:dashed}
-/* '몇 개 했는지' 고르는 퀘스트(이폴리 숙제) */
+/* '몇 개 했는지' 고르는 퀘스트(이폴리 퀘스트) */
 .qtiers{display:flex; gap:5px; padding:0 10px 10px}
 .qtier{
   flex:1 1 0; min-width:0; min-height:42px; padding:4px 2px;
@@ -395,6 +411,13 @@ a{color:inherit}
 .scell.td{box-shadow:0 0 0 2px var(--mint) inset; border-color:transparent}
 .scell.fut{opacity:.42}
 .scell.pop .stv{animation:stampPop .8s cubic-bezier(.2,1.6,.4,1)}
+.scell .srk{
+  position:absolute; right:1px; bottom:1px; z-index:2;
+  font-family:"Jua",sans-serif; font-size:9px; line-height:1; font-weight:900;
+  padding:3px 4px; border-radius:999px; color:#5B3A00;
+  background:linear-gradient(135deg,#FFE7A6,#FFB43C);
+  box-shadow:0 1px 4px rgba(120,80,0,.3);
+}
 @keyframes stampPop{
   0%{transform:scale(2.1) rotate(-26deg); opacity:0}
   55%{transform:scale(.94) rotate(-10deg); opacity:1}
@@ -890,6 +913,7 @@ a{color:inherit}
     </div>
     <div class="qbar" id="qbar" role="status"></div>
     <div class="racewrap" id="race" role="status" hidden></div>
+    <div class="savewrap" id="save" role="status" hidden></div>
     <div class="qlist" id="dailyList"></div>
 
     <div class="qhead" style="margin-top:4px">
@@ -1143,13 +1167,15 @@ a{color:inherit}
     { id:"hangul",  c:"pink",  emoji:"✍️", name:"한글쓰기",          hint:"매일 조금씩",           pts:10 },
     { id:"engbook", c:"blue",  emoji:"📖", name:"영어책 읽기",        hint:"한 권 끝까지",           pts:15 },
     { id:"engar",   c:"violet", emoji:"📝", name:"AR 퀴즈",            hint:"다 읽고 AR 테스트",     pts:10 },
-    { id:"enghw",   c:"mint",  emoji:"🇺🇸", name:"이폴리 숙제",       hint:"몇 개 했는지 골라",       tiers:[{n:1,pts:15},{n:2,pts:35},{n:5,pts:90}] },
-    { id:"engtb",   c:"violet", emoji:"📘", name:"영어 숙제(Textbook)", hint:"교재 숙제",             pts:25 },
+    { id:"enghw",   c:"mint",  emoji:"🇺🇸", name:"이폴리 퀘스트",      hint:"몇 개 클리어했는지 골라",   tiers:[{n:1,pts:15},{n:2,pts:35},{n:5,pts:90}] },
+    { id:"engtb",   c:"violet", emoji:"📘", name:"폴리 북 미션",       hint:"교재 미션 클리어",        pts:25 },
+    { id:"engword", c:"blue",  emoji:"🔤", name:"Word It 챌린지",     hint:"단어 미션 클리어",        pts:20, from:"2026-12-16" },
     { id:"math",    c:"amber", emoji:"✏️", name:"수학 1페이지",       hint:"매일 1페이지",           pts:20 },
     { id:"meal",    c:"coral", emoji:"🍚", name:"돌아다니지 않고 밥 먹기", hint:"끝까지 앉아서",        pts:40 },
     { id:"hand",    c:"aqua",  emoji:"🧼", name:"손 씻고 옷 갈아입기", hint:"현관 들어오자마자",       pts:5 },
     { id:"shower",  c:"blue",  emoji:"🚿", name:"샤워하기",          hint:"스스로 씻기",           pts:45 },
-    { id:"teeth",   c:"violet", emoji:"🪥", name:"저녁 9시 전에 양치 스스로 하기", hint:"엄마가 말하기 전에", pts:10 }
+    { id:"teeth",   c:"violet", emoji:"🪥", name:"저녁 9시 전에 양치 스스로 하기", hint:"엄마가 말하기 전에", pts:10 },
+    { id:"sleep",   c:"violet", emoji:"🛏️", name:"10시 전 이불 속 세이브!", hint:"9시 30분~10시 전 누워야 오늘 EXP 세이브", pts:30, from:"2026-12-16" }
   ];
   var WEEKLY = [
     { id:"diary",   c:"pink",   emoji:"📔", name:"일기 1번",   hint:"내가 고른 날" },
@@ -1225,10 +1251,20 @@ a{color:inherit}
     if (q.tiers) return tierPts(q);
     return (q.pts != null) ? q.pts : base;
   }
+  /* 그날 목록에 들어오는 퀘스트 — q.from 이 있으면 그날부터 (Word It·취침 세이브는 12-16부터) */
+  function activeDaily(day){
+    var d = String(day || iso(todayDate())), out = [];
+    for (var i = 0; i < DAILY.length; i++){
+      if (DAILY[i].from && d < DAILY[i].from) continue;
+      out.push(DAILY[i]);
+    }
+    return out;
+  }
+  function isSleepId(id){ return id === "sleep"; }
   /* 오늘 체크한 퀘스트 점수 합 */
   function dailyPts(){
-    var sum = 0;
-    for (var i = 0; i < DAILY.length; i++) if (isDone(DAILY[i], "d")) sum += ptsOf(DAILY[i], PTS.daily);
+    var list = activeDaily(), sum = 0;
+    for (var i = 0; i < list.length; i++) if (isDone(list[i], "d")) sum += ptsOf(list[i], PTS.daily);
     return sum;
   }
 
@@ -1243,9 +1279,13 @@ a{color:inherit}
   }
   function toggle(q, scope){
     var k = keyOf(q, scope);
-    if (isDone(q, scope)) LS.del(k);
-    else {
+    var sd = (scope === "d" && isSleepId(q.id)) ? sleepKey(iso(todayDate())) : "";
+    if (isDone(q, scope)){
+      LS.del(k);
+      if (sd) LS.del(sd);          /* 체크를 풀면 그날 세이브도 취소 */
+    } else {
       LS.set(k, scope === "d" ? iso(todayDate()) : "1");
+      if (sd) LS.set(sd, "1");
       if (!LS.get("siyun.start")) LS.set("siyun.start", iso(todayDate()));
     }
     /* 위클리(화 독서록·토 일기)가 오늘 필수인 날도 도장 조건이 걸리므로 항상 다시 계산합니다 */
@@ -1253,8 +1293,19 @@ a{color:inherit}
   }
 
   function dailyDoneCount(){
-    var n = 0;
-    for (var i = 0; i < DAILY.length; i++) if (isDone(DAILY[i], "d")) n++;
+    var list = activeDaily(), n = 0;
+    for (var i = 0; i < list.length; i++) if (isDone(list[i], "d")) n++;
+    return n;
+  }
+  /* 취침 세이브를 뺀 나머지 — 밤 9시 전 완료 보너스는 이게 다 차면 걸립니다 */
+  function baseDoneCount(){
+    var list = activeDaily(), n = 0;
+    for (var i = 0; i < list.length; i++){ if (isSleepId(list[i].id)) continue; if (isDone(list[i], "d")) n++; }
+    return n;
+  }
+  function baseTotal(){
+    var list = activeDaily(), n = 0;
+    for (var i = 0; i < list.length; i++) if (!isSleepId(list[i].id)) n++;
     return n;
   }
   /* ── 규칙 도우미 (요일 필수 · 밤 9시 보너스) ── */
@@ -1282,13 +1333,54 @@ a{color:inherit}
     var q = reqQuest();
     return q ? isDone(q, "w") : true;
   }
-  /* 오늘 퀘스트를 전부 끝냈나 — 요일 필수가 있으면 그것까지 끝내야 합니다 */
-  function allDailyDone(){ return dailyDoneCount() === DAILY.length && reqDone(); }
+  /* 오늘 퀘스트를 전부 끝냈나 — 요일 필수까지, 그리고 취침 세이브까지 끝내야 도장 */
+  function allDailyDone(){ return dailyDoneCount() === activeDaily().length && reqDone(); }
+  /* 취침 세이브만 빼고 다 끝냈나 — 밤 9시 전 완료 보너스의 조건
+     (10시 전에 자러 가느라 9시 보너스를 놓치지 않게) */
+  function baseAllDone(){ return baseDoneCount() === baseTotal() && reqDone(); }
+
+  /* ── 취침 세이브 · 3일 세이브 콤보 ──────────
+     siyun.sleep.<날짜> = "1"   그날 10시 전에 누웠다고 체크한 날
+     세이브 콤보는 체크와 엄마 승인이 끝난 날이 3일 이어질 때마다 +100 EXP.
+     점수는 저장하지 않고 매번 다시 계산합니다 — 체크만 눌러서는 늘지 않아요. */
+  var COMBO_DAYS = 3;
+  var COMBO3 = 100;
+  function sleepKey(day){ return "siyun.sleep." + day; }
+  function sleepDone(day){ return LS.get(sleepKey(day)) === "1"; }
+  function sleepPts(){
+    var list = activeDaily();
+    for (var i = 0; i < list.length; i++) if (isSleepId(list[i].id)) return ptsOf(list[i], PTS.daily);
+    return 0;
+  }
+  /* 지금 이어지고 있는 세이브 콤보 길이 (오늘 아직 안 누웠으면 어제까지) */
+  function sleepStreak(){
+    var d = todayDate();
+    if (!sleepDone(iso(d))) d = addDays(d, -1);
+    var n = 0;
+    while (iso(d) >= RULE_FROM && sleepDone(iso(d))){ n++; d = addDays(d, -1); }
+    return n;
+  }
+  /* 승인까지 끝난 세이브 날이 3일씩 묶일 때마다 +100 — 지나간 콤보도 그대로 남습니다 */
+  function comboExp(){
+    var total = 0, run = 0;
+    var d = parseISO(RULE_FROM), end = todayDate();
+    while (d <= end){
+      var ds = iso(d);
+      if (sleepDone(ds) && isApproved(ds)) run++;
+      else { total += Math.floor(run / COMBO_DAYS) * COMBO3; run = 0; }
+      d = addDays(d, 1);
+    }
+    total += Math.floor(run / COMBO_DAYS) * COMBO3;
+    return total;
+  }
 
   /* ── 밤 9시(21:00) 전 완료 보너스 ──────────
      그날 퀘스트를 처음 다 끝낸 시각을 siyun.alldone.<날짜>에 "HH:MM"으로 남깁니다.
      21:00 전이면 +50 EXP — 엄마 승인(siyun.appts)을 거친 뒤에만 확정 EXP가 됩니다. */
   function alldoneKey(day){ return "siyun.alldone." + day; }
+  /* 취침 세이브를 뺀 나머지를 다 끝낸 날 "1" — 9시 보너스는 이 기록으로도 인정
+     (세이브를 아직 안 했어도 이미 받은 보너스가 사라지지 않게) */
+  function baseKey(day){ return "siyun.base." + day; }
   function markAllDone(day){
     if (!rulesOn(day)) return;
     if (LS.get(alldoneKey(day))) return;      /* 그날 처음 다 끝낸 시각만 남겨요 */
@@ -1301,18 +1393,28 @@ a{color:inherit}
   }
   function dayBonus(day){
     if (!rulesOn(day)) return 0;
-    if (LS.get("siyun.day." + day) !== "1") return 0;   /* 그날을 도장(전부 완료)까지 끝낸 날만 */
+    /* 도장(완전 클리어)을 찍은 날, 또는 세이브만 남기고 다 끝낸 날 */
+    if (LS.get("siyun.day." + day) !== "1" && LS.get(baseKey(day)) !== "1") return 0;
     var v = doneAt(day);
     if (!v) return 0;
     var h = parseInt(v.split(":")[0], 10);
     if (isNaN(h)) return 0;
     return (h < 21) ? BONUS9 : 0;
   }
+  /* S랭크 — 9시 전에 다 끝내고(보너스) 10시 전에 누운(세이브) 날 */
+  function isSRank(day){
+    if (!rulesOn(day) || !sleepDone(day)) return false;
+    if (LS.get("siyun.day." + day) !== "1" && LS.get(baseKey(day)) !== "1") return false;
+    var v = doneAt(day);
+    if (!v) return false;
+    var h = parseInt(v.split(":")[0], 10);
+    return !isNaN(h) && h < 21;
+  }
   /* 그 날짜에 체크한 데일리 점수 합 — siyun.quest.<id>가 그 날짜인 퀘스트만 */
   function dailyPtsFor(day){
-    var sum = 0;
-    for (var i = 0; i < DAILY.length; i++){
-      if (LS.get("siyun.quest." + DAILY[i].id) === day) sum += ptsOf(DAILY[i], PTS.daily);
+    var list = activeDaily(day), sum = 0;
+    for (var i = 0; i < list.length; i++){
+      if (LS.get("siyun.quest." + list[i].id) === day) sum += ptsOf(list[i], PTS.daily);
     }
     return sum;
   }
@@ -1325,10 +1427,17 @@ a{color:inherit}
        (siyun.day.<날짜>는 온종일 다 채운 날에만 "1" — 도장 표시용) */
     if (pts > 0) LS.set("siyun.pts." + day, String(pts));
     else if (LS.get("siyun.pts." + day) != null) LS.del("siyun.pts." + day);
+    /* 9시 전 완료 보너스는 취침 세이브를 빼고 다 끝낸 순간에 걸립니다 */
+    if (rulesOn(day) && baseAllDone()){
+      if (!LS.get("siyun.start")) LS.set("siyun.start", day);
+      markAllDone(day);   /* 9시 전이면 +50 보너스가 걸리도록 끝낸 시각을 남깁니다 */
+      LS.set(baseKey(day), "1");
+    } else if (LS.get(baseKey(day)) === "1"){
+      LS.set(baseKey(day), "0");
+    }
     if (allDailyDone()){
       if (!LS.get("siyun.start")) LS.set("siyun.start", day);
       LS.set(key, "1");
-      markAllDone(day);   /* 9시 전이면 +50 보너스가 걸리도록 끝낸 시각을 남깁니다 */
     } else if (LS.get(key) === "1"){
       LS.set(key, "0");
     }
@@ -1347,6 +1456,7 @@ a{color:inherit}
     for (var i = 0; i < DAILY.length; i++){
       var d = LS.get("siyun.quest." + DAILY[i].id);
       if (!d || d === t) continue;
+      if (DAILY[i].from && d < DAILY[i].from) continue;   /* 그날 없던 퀘스트 */
       if (LS.get("siyun.day." + d) === "1") continue;   /* 도장 찍힌 날은 그대로 */
       days[d] = 1;
     }
@@ -1456,13 +1566,14 @@ a{color:inherit}
     var todayBonus = inSeason ? dayBonus(t) : 0;
     var todayTotal = todayPts + todayBonus;
     var todayConf = approvedDayPts(t, todayTotal);
-    var exp = okPastExp + weekConf + todayConf;
+    var combo = comboExp();          /* 3일 세이브 콤보 — 엄마 승인 끝난 날만 셈 */
+    var exp = okPastExp + weekConf + todayConf + combo;
     var pending = waitPastExp + (weekExp - weekConf) + (todayTotal - todayConf);
     return {
       exp: exp,
       pending: pending,
       stamps: pastDays + (todayStamped ? 1 : 0),
-      quests: pastDays * DAILY.length + checks + weeklyDone,
+      quests: pastDays * activeDaily(t).length + checks + weeklyDone,
       weeklyDone: weeklyDone,
       weeklyExp: weekExp,
       weeklyOkExp: weekConf,
@@ -1473,7 +1584,10 @@ a{color:inherit}
       todayBonus: todayBonus,
       pastDays: pastDays,
       okDays: okDays,
-      waitDays: waitDays
+      waitDays: waitDays,
+      combo: combo,
+      streak: sleepStreak(),
+      srank: inSeason && isSRank(t)
     };
   }
 
@@ -2352,6 +2466,7 @@ a{color:inherit}
       toggle(q, scope);
       refresh(before.stats.todayStamped === false && allDailyDone());
       if (wasDone) toast("체크 풀었어", "다시 하면 또 누르면 돼");
+      else if (isSleepId(q.id)) toast("이불 속 세이브! 🛏️", isSRank(iso(todayDate())) ? "오늘은 S랭크야 ⭐" : "10시 전에 누웠네, 잘 자!");
       else if (pin) toast("오늘의 필수 끝! ⭐", allDailyDone() ? "오늘 도장 조건 다 채웠어 🎉" : "이제 나머지 퀘스트만 남았어");
       else toast("완료! 멋져 ✨", "스스로 끝까지 하고 눌렀지? 🤙");
     }
@@ -2507,9 +2622,10 @@ a{color:inherit}
   function renderQuests(){
     var req = reqQuest();          /* 화요일 독서록 / 토요일 일기 — 오늘의 필수 */
     var dl = $("dailyList");
+    var list = activeDaily();       /* 오늘 목록 (Word It·취침 세이브는 12-16부터) */
     dl.textContent = "";
     if (req) dl.appendChild(questCard(req, "w", null, PTS.weekly, { pin:true }));
-    DAILY.forEach(function(q){ dl.appendChild(questCard(q, "d", null, PTS.daily)); });
+    list.forEach(function(q){ dl.appendChild(questCard(q, "d", null, PTS.daily)); });
 
     var wl = $("weeklyList");
     wl.textContent = "";
@@ -2525,7 +2641,7 @@ a{color:inherit}
     }
 
     var n = dailyDoneCount() + (req && isDone(req, "w") ? 1 : 0);
-    var ntot = DAILY.length + (req ? 1 : 0);
+    var ntot = list.length + (req ? 1 : 0);
     $("qCount").textContent = n + "/" + ntot;
 
     var wn = 0, wtot = 0;
@@ -2537,15 +2653,20 @@ a{color:inherit}
     $("wkCount").textContent = wn + "/" + wtot;
 
     var bar = $("qbar");
-    var baseDone = dailyDoneCount() === DAILY.length;
+    var allOk = allDailyDone();
+    var baseDone = baseAllDone();
     var reqOk = !req || isDone(req, "w");
-    bar.className = "qbar" + (baseDone && reqOk ? " done" : "");
-    if (baseDone && reqOk) bar.textContent = "오늘 다 했어! 스탬프 + " + nf(dailyPts() + dayBonus(iso(todayDate()))) + " EXP" + (dayBonus(iso(todayDate())) ? " (⏰ 보너스 포함)" : "") + " 🎉";
-    else if (baseDone && !reqOk) bar.textContent = "⭐ " + req.name + "만 하면 오늘 스탬프!";
+    var sleepLeft = false;
+    for (var si = 0; si < list.length; si++) if (isSleepId(list[si].id) && !isDone(list[si], "d")) sleepLeft = true;
+    bar.className = "qbar" + (allOk ? " done" : "");
+    if (allOk) bar.textContent = "오늘 다 했어! 스탬프 + " + nf(dailyPts() + dayBonus(iso(todayDate()))) + " EXP" + (dayBonus(iso(todayDate())) ? " (⏰ 보너스 포함)" : "") + " 🎉";
+    else if (baseDone && sleepLeft) bar.textContent = "🛏️ 이불 속 세이브만 남았어 — 10시 전에 누우면 오늘 도장!";
+    else if (dailyDoneCount() === list.length && !reqOk) bar.textContent = "⭐ " + req.name + "만 하면 오늘 스탬프!";
     else if (n === 0) bar.textContent = "오늘 " + ntot + "개 중에 뭐부터 할까?";
-    else bar.textContent = (DAILY.length - dailyDoneCount()) + "개만 더 하면 오늘 스탬프!";
+    else bar.textContent = (list.length - dailyDoneCount()) + "개만 더 하면 오늘 스탬프!";
 
     renderRace();
+    renderSave();
   }
 
   /* ── 밤 9시 타임어택 안내 ─────────────── */
@@ -2558,7 +2679,7 @@ a{color:inherit}
     var now = clockNow();
     var nowM = now.getHours() * 60 + now.getMinutes();
     var left = 21 * 60 - nowM;
-    var all = allDailyDone();
+    var all = baseAllDone();          /* 세이브는 빼고 다 끝냈나 */
     var bonus = dayBonus(d);
     el.className = "racewrap";
     if (bonus > 0){
@@ -2574,6 +2695,52 @@ a{color:inherit}
       el.innerHTML = '<span class="rem" aria-hidden="true">⏰</span><span>밤 <b>9시</b>까지 <b>' + txt +
         '</b> 남았어 — 오늘 다 끝내면 <b>+' + BONUS9 + ' EXP</b> 보너스!</span>';
     }
+  }
+
+  /* ── 취침 세이브 · 세이브 콤보 안내 ─────── */
+  function renderSave(){
+    var el = $("save");
+    if (!el) return;
+    var d = iso(todayDate());
+    if (!rulesOn(d) || todayDate() > SEASON_END){ el.hidden = true; return; }
+    var has = false;
+    var list = activeDaily();
+    for (var i = 0; i < list.length; i++) if (isSleepId(list[i].id)) has = true;
+    if (!has){ el.hidden = true; return; }
+    el.hidden = false;
+    var st = sleepStreak();
+    var bed = sleepDone(d);
+    var toNext = COMBO_DAYS - (st % COMBO_DAYS);      /* 다음 콤보까지 남은 날 */
+    var now = clockNow(), nowM = now.getHours() * 60 + now.getMinutes();
+    if (isSRank(d)){
+      el.className = "savewrap s";
+      el.innerHTML = '<span class="rem" aria-hidden="true">\u2b50</span><span><b>S\ub7ad\ud06c!</b> 9\uc2dc \uc804 \ud074\ub9ac\uc5b4 + 10\uc2dc \uc804 \ucde8\uce68 \u2014 \uc644\ubcbd\ud55c \ud558\ub8e8' +
+        (st >= COMBO_DAYS ? ' \u00b7 \uc138\uc774\ube0c \ucf64\ubcf4 <b>' + st + '\uc77c</b>' : '') + '</span>';
+      return;
+    }
+    if (bed){
+      if (st > 0 && st % COMBO_DAYS === 0){
+        el.className = "savewrap hot";
+        el.innerHTML = '<span class="rem" aria-hidden="true">\ud83d\udd25</span><span><b>' + st + '\uc77c \uc5f0\uc18d \uc138\uc774\ube0c \ucf64\ubcf4!</b> +' + COMBO3 + ' EXP' +
+          (isApproved(d) ? ' \ubc1b\uc558\uc5b4 \ud83c\udf89' : ' \u2014 \uc5c4\ub9c8\uac00 \uc2b9\uc778\ud558\uba74 \ub4e4\uc5b4\uc640\uc694') + '</span>';
+      } else {
+        var prog = st < COMBO_DAYS
+          ? ('\uc138\uc774\ube0c \ucf64\ubcf4 <b>' + st + '/' + COMBO_DAYS + '\uc77c</b>')
+          : ('<b>' + st + '\uc77c\uc9f8</b> \uc774\uc5b4\uac00\ub294 \uc911');
+        el.className = "savewrap win";
+        el.innerHTML = '<span class="rem" aria-hidden="true">\ud83d\udecf\ufe0f</span><span><b>\uc138\uc774\ube0c \uc644\ub8cc!</b> ' + prog +
+          (toNext === 1 ? ' \u2014 \ub0b4\uc77c\ub3c4 \ud558\uba74 <b>+' + COMBO3 + ' EXP</b>!' : '') + '</span>';
+      }
+      return;
+    }
+    if (nowM >= 22 * 60){
+      el.className = "savewrap late";
+      el.innerHTML = '<span class="rem" aria-hidden="true">\ud83c\udf19</span><span>10\uc2dc\uac00 \ub118\uc5c8\uc5b4 \u2014 \uc624\ub298 \uc138\uc774\ube0c\ub294 \ud798\ub4e4\uc5b4. \ub0b4\uc77c\uc740 10\uc2dc \uc804\uc5d0 \ub204\uc6cc\ubcf4\uc790!</span>';
+      return;
+    }
+    el.className = "savewrap";
+    el.innerHTML = '<span class="rem" aria-hidden="true">\ud83d\udecf\ufe0f</span><span><b>9\uc2dc 30\ubd84~10\uc2dc \uc804</b>\uc5d0 \ub204\uc6b0\uba74 <b>+' + sleepPts() + ' EXP</b> \uc138\uc774\ube0c' +
+      (st > 0 ? (st < COMBO_DAYS ? ' \u00b7 \ucf64\ubcf4 <b>' + st + '/' + COMBO_DAYS + '\uc77c</b>' : ' \u00b7 \ud83d\udd25 \ucf64\ubcf4 <b>' + st + '\uc77c\uc9f8</b>') : '') + '</span>';
   }
 
   /* ── 방학 스탬프 ─────────────────────── */
@@ -2686,8 +2853,9 @@ a{color:inherit}
         if (st && popToday && iso(d) === tIso) cls += " pop";
         cell.className = cls;
         cell.setAttribute("role", "img");
+        var sr = isSRank(iso(d));
         cell.setAttribute("aria-label",
-          (d.getMonth()+1) + "월 " + d.getDate() + "일 " + DOW[d.getDay()] + "요일 · " + (st ? "스탬프 찍음" : "아직"));
+          (d.getMonth()+1) + "월 " + d.getDate() + "일 " + DOW[d.getDay()] + "요일 · " + (st ? "스탬프 찍음" : "아직") + (sr ? " · S랭크" : ""));
 
         var sw = document.createElement("span");
         sw.className = "sw"; sw.textContent = DOW[d.getDay()];
@@ -2707,6 +2875,12 @@ a{color:inherit}
         sv.appendChild(ci); sv.appendChild(pa);
 
         cell.appendChild(sw); cell.appendChild(sd); cell.appendChild(sv);
+        if (sr){
+          var sk = document.createElement("span");
+          sk.className = "srk"; sk.textContent = "S";
+          sk.setAttribute("aria-hidden", "true");
+          cell.appendChild(sk);
+        }
         grid.appendChild(cell);
       }
 
@@ -3316,7 +3490,8 @@ a{color:inherit}
       rows.push({
         kind: "day", key: d, d: d, today: d === t, done: done, bonus: bonus,
         title: (done >= 0 ? done + "개 완료 · " : "") + "+" + nf(total) + " EXP" +
-          (bonus > 0 ? " (⏰ " + doneAt(d) + " 완료 +" + bonus + ")" : ""),
+          (bonus > 0 ? " (⏰ " + doneAt(d) + " 완료 +" + bonus + ")" : "") +
+          (isSRank(d) ? " ⭐S" : ""),
         pts: total, conf: conf, approved: ap, full: ap && conf >= total
       });
     }
@@ -3362,9 +3537,11 @@ a{color:inherit}
 
     var wait = [], waitExp = 0;
     rows.forEach(function(r){ if (!r.full){ wait.push(r); waitExp += r.pts - r.conf; } });
-    if ($("apSub")) $("apSub").textContent = wait.length
+    var combo = comboExp();
+    var comboNote = combo > 0 ? (" · 🔥 콤보 +" + nf(combo)) : "";
+    if ($("apSub")) $("apSub").textContent = (wait.length
       ? ("승인 대기 " + wait.length + "건 · +" + nf(waitExp) + " EXP")
-      : (rows.length ? "승인 대기 없음 · 오늘은 끝 ✅" : "승인할 미션 없음");
+      : (rows.length ? "승인 대기 없음 · 오늘은 끝 ✅" : "승인할 미션 없음")) + comboNote;
 
     host.textContent = "";
     if (!rows.length){
