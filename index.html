@@ -1154,6 +1154,9 @@ a{color:inherit}
        siyun.time.<id>           = 몇 시에 할지
        siyun.reward.week1/2/3    = 보상 문구
        siyun.claim.w<주차>        = 그 주 보상 받음 "1"
+       siyun.approved.<날짜>      = 엄마가 그날 승인함 "1"
+       siyun.appts.<날짜>         = 그때 승인한 점수 (이만큼만 확정 EXP)
+       siyun.apw.<월요일>          = 그 주 위클리 승인 점수
      경험치는 매번 이 키들에서 다시 계산해서, 체크를 풀면
      경험치도 정확히 되돌아갑니다.
   ───────────────────────────────────── */
@@ -1257,15 +1260,62 @@ a{color:inherit}
     return fixed;
   }
 
+  /* ── 엄마 승인 기록 ─────────────────────
+       siyun.approved.<날짜> = "1"    그날 승인함
+       siyun.appts.<날짜>    = "45"   그때 승인한 점수 — 이만큼만 확정 EXP
+       siyun.apw.<월요일>     = "120"  그 주 위클리 승인 점수
+     승인한 뒤에 시윤이가 더 누르면(승인 점수보다 커지면) 넘는 점수는
+     확정 EXP가 아니라 대기 EXP로만 남습니다. 레벨·캐릭터·아이템은 확정 EXP로만 열려요. */
+  function isApproved(d){ return LS.get("siyun.approved." + d) === "1"; }
+  function amtOf(key){
+    var v = parseInt(LS.get(key), 10);
+    return isNaN(v) ? -1 : v;
+  }
+  function apptsKey(d){ return "siyun.appts." + d; }
+  function apwKey(mon){ return "siyun.apw." + mon; }
+  /* 그날 승인된 점수 — 옛 기록(appts 없이 approved만 "1")은 그날 전부 승인으로 봅니다 */
+  function approvedDayPts(d, dayPts){
+    if (!isApproved(d)) return 0;
+    var a = amtOf(apptsKey(d));
+    return a < 0 ? dayPts : Math.min(dayPts, a);
+  }
+  function approvedWeekPts(mon, weekPts){
+    var a = amtOf(apwKey(mon));
+    return a < 0 ? 0 : Math.min(weekPts, a);
+  }
+  /* 보드에 체크된 위클리 퀘스트를 주(월요일)별로 모읍니다 */
+  function weekTally(){
+    var out = {};
+    LS.keys().forEach(function(k){
+      if (k.indexOf("siyun.wq.") !== 0 || LS.get(k) !== "1") return;
+      var p = k.split(".");
+      var id = p[2], mon = p[3], q = null;
+      if (!id || !mon || !WEEKLY_ID[id]) return;
+      for (var i = 0; i < WEEKLY.length; i++) if (WEEKLY[i].id === id) q = WEEKLY[i];
+      if (!q) return;
+      if (!out[mon]) out[mon] = { pts: 0, n: 0 };
+      out[mon].pts += ptsOf(q, PTS.weekly);
+      out[mon].n++;
+    });
+    return out;
+  }
+
   /* 누적 계산 — 저장값에서 매번 다시 (2/28 이후 스탬프는 이번 판에 안 셈)
      · 지난날은 siyun.pts.<날짜>가 있으면 그 값을 그대로 셉니다. 10개를 다 못 채운 날도
        그날 한 만큼이 들어갑니다. siyun.day.<날짜>는 "온종일 클리어" 도장일 뿐입니다.
-     · 승인(siyun.approved.<날짜>)된 날만 확정 EXP, 나머지는 대기 EXP. */
+     · 엄마가 승인한 점수까지가 확정 EXP, 나머지(승인 뒤에 더 누른 것 포함)는 대기 EXP. */
   function stats(){
     var t = iso(todayDate());
-    var pastDays = 0, todayStamped = false, weeklyDone = 0, weeklyExp = 0;
+    var pastDays = 0, todayStamped = false, weeklyDone = 0;
     var okPastExp = 0, waitPastExp = 0, okDays = 0, waitDays = 0;
     var counted = {};
+    /* 승인한 점수까지만 확정, 넘는 점수는 대기 */
+    function addPast(d, dayPts){
+      if (!(dayPts > 0)) return;
+      var conf = approvedDayPts(d, dayPts);
+      if (conf > 0){ okDays++; okPastExp += conf; }
+      if (dayPts > conf){ waitDays++; waitPastExp += dayPts - conf; }
+    }
     LS.keys().forEach(function(k){
       var v = LS.get(k);
       if (k.indexOf("siyun.day.") !== 0 || v !== "1") return;
@@ -1276,9 +1326,7 @@ a{color:inherit}
       pastDays++;
       /* 그날 저장된 점수(퀘스트별 pts 합). 예전 기록은 150으로 계산 */
       var savedPts = parseInt(LS.get("siyun.pts." + d), 10);
-      var dayPts = isNaN(savedPts) ? PTS.day : savedPts;
-      if (isApproved(d)){ okDays++; okPastExp += dayPts; }
-      else { waitDays++; waitPastExp += dayPts; }
+      addPast(d, isNaN(savedPts) ? PTS.day : savedPts);
     });
     /* 도장은 못 받았어도 그날 체크해서 받은 점수는 지난날 EXP로 남습니다 */
     LS.keys().forEach(function(k){
@@ -1289,27 +1337,37 @@ a{color:inherit}
       var p = parseInt(LS.get(k), 10);
       if (isNaN(p) || p <= 0) return;
       counted[d] = 1;
-      if (isApproved(d)){ okDays++; okPastExp += p; }
-      else { waitDays++; waitPastExp += p; }
+      addPast(d, p);
     });
     WEEKLY.forEach(function(q){
-      if (isDone(q, "w")){ weeklyDone++; weeklyExp += ptsOf(q, PTS.weekly); }
+      if (isDone(q, "w")) weeklyDone++;
+    });
+    /* 위클리는 주(월요일)마다 따로 승인받습니다 */
+    var weeks = weekTally();
+    var weekExp = 0, weekConf = 0;
+    Object.keys(weeks).forEach(function(mon){
+      var w = weeks[mon].pts;
+      weekExp += w;
+      weekConf += approvedWeekPts(mon, w);
     });
     var inSeason = todayDate() <= SEASON_END;
     var checks = inSeason ? dailyDoneCount() : 0;
-    var todayOk = isApproved(t);
     var todayPts = inSeason ? dailyPts() : 0;
-    var exp = okPastExp + weeklyExp + (todayOk ? todayPts : 0);
-    var pending = waitPastExp + (todayOk ? 0 : todayPts);
+    var todayConf = approvedDayPts(t, todayPts);
+    var exp = okPastExp + weekConf + todayConf;
+    var pending = waitPastExp + (weekExp - weekConf) + (todayPts - todayConf);
     return {
       exp: exp,
       pending: pending,
       stamps: pastDays + (todayStamped ? 1 : 0),
       quests: pastDays * DAILY.length + checks + weeklyDone,
       weeklyDone: weeklyDone,
+      weeklyExp: weekExp,
+      weeklyOkExp: weekConf,
       todayChecks: checks,
       todayStamped: todayStamped,
-      todayApproved: todayOk,
+      todayApproved: isApproved(t),
+      todayApprovedPts: todayConf,
       pastDays: pastDays,
       okDays: okDays,
       waitDays: waitDays
@@ -3076,21 +3134,32 @@ a{color:inherit}
   }
 
   /* ── 엄마 승인 카드 (엄마 피클 화면에만 그려집니다) ──────
-     siyun.approved.<날짜> = "1" 인 날의 점수만 확정 EXP가 됩니다. */
-  function isApproved(d){ return LS.get("siyun.approved." + d) === "1"; }
+     승인한 점수(siyun.appts.<날짜> / siyun.apw.<월요일>)까지만 확정 EXP가 됩니다.
+     승인 뒤에 시윤이가 더 체크하면 그 줄이 '추가 승인'으로 다시 올라옵니다. */
   function renderApprove(){
     var host = $("apList");
     if (!host) return;
-    var t = iso(todayDate());
+    var t = iso(todayDate()), cmon = iso(mondayOf(todayDate()));
     var rows = [];
-    var n = dailyDoneCount(), pts = dailyPts();
-    if (n > 0 || isApproved(t)) rows.push({ d: t, today: true, done: n, pts: pts, ok: isApproved(t) });
-    /* 지난날: 도장(10/10)을 못 받았어도 그날 점수가 있으면 승인 목록에 올립니다 */
+
+    function dayRow(d, pts, done){
+      if (!(pts > 0) && !isApproved(d)) return;
+      var ap = isApproved(d), conf = approvedDayPts(d, pts);
+      rows.push({
+        kind: "day", key: d, d: d, today: d === t, done: done,
+        title: (done >= 0 ? done + "개 완료 · " : "") + "+" + nf(pts) + " EXP",
+        pts: pts, conf: conf, approved: ap, full: ap && conf >= pts
+      });
+    }
+
+    dayRow(t, dailyPts(), dailyDoneCount());
+    /* 지난날: 도장을 못 받았어도 그날 점수가 있으면 승인 목록에 올립니다 */
     var past = [], seen = {};
     function addPast(d, p){
-      if (d === t || seen[d] || isApproved(d)) return;
+      if (d === t || seen[d]) return;
       if (parseISO(d) > SEASON_END || !(p > 0)) return;
       seen[d] = 1;
+      if (isApproved(d) && approvedDayPts(d, p) >= p) return;   /* 다 승인된 날은 목록에서 빠짐 */
       past.push({ d: d, pts: p });
     }
     LS.keys().forEach(function(k){
@@ -3104,12 +3173,25 @@ a{color:inherit}
       }
     });
     past.sort(function(a, b){ return a.d < b.d ? 1 : -1; });
-    past.slice(0, 5).forEach(function(r){ rows.push({ d: r.d, today: false, done: -1, pts: r.pts, ok: false }); });
 
-    var wait = [];
-    rows.forEach(function(r){ if (!r.ok) wait.push(r); });
-    var waitExp = 0;
-    wait.forEach(function(r){ waitExp += r.pts; });
+    /* 위클리: 주마다 따로 승인 — 오늘 줄 다음, 지난날 줄보다 위에 둡니다 */
+    var weeks = weekTally(), wrows = [];
+    Object.keys(weeks).sort().forEach(function(mon){
+      var w = weeks[mon].pts;
+      if (!(w > 0)) return;
+      var ap = amtOf(apwKey(mon)) >= 0, conf = approvedWeekPts(mon, w);
+      if (ap && conf >= w && mon !== cmon) return;              /* 지난주에 다 승인된 주는 빠짐 */
+      wrows.push({
+        kind: "week", key: mon, mon: mon, today: mon === cmon, done: weeks[mon].n,
+        title: "위클리 " + weeks[mon].n + "개 · +" + nf(w) + " EXP",
+        pts: w, conf: conf, approved: ap, full: ap && conf >= w
+      });
+    });
+    wrows.forEach(function(r){ rows.push(r); });
+    past.slice(0, 5).forEach(function(r){ dayRow(r.d, r.pts, -1); });
+
+    var wait = [], waitExp = 0;
+    rows.forEach(function(r){ if (!r.full){ wait.push(r); waitExp += r.pts - r.conf; } });
     if ($("apSub")) $("apSub").textContent = wait.length
       ? ("승인 대기 " + wait.length + "건 · +" + nf(waitExp) + " EXP")
       : (rows.length ? "승인 대기 없음 · 오늘은 끝 ✅" : "승인할 미션 없음");
@@ -3124,32 +3206,48 @@ a{color:inherit}
     }
     rows.forEach(function(r){
       var row = document.createElement("div");
-      row.className = "ap-row" + (r.ok ? " ok" : "");
+      row.className = "ap-row" + (r.full ? " ok" : "");
 
       var when = document.createElement("div");
       when.className = "ap-when";
       var wb = document.createElement("b");
-      wb.textContent = r.today ? "오늘" : "지난날";
       var wi = document.createElement("i");
-      var dd = parseISO(r.d);
-      wi.textContent = md(dd) + " (" + DOW[dd.getDay()] + ")";
+      if (r.kind === "week"){
+        wb.textContent = r.today ? "이번 주" : "지난주";
+        var m0 = parseISO(r.mon);
+        var m1 = new Date(m0.getFullYear(), m0.getMonth(), m0.getDate() + 6);
+        wi.textContent = md(m0) + "~" + md(m1);
+      } else {
+        wb.textContent = r.today ? "오늘" : "지난날";
+        var dd = parseISO(r.d);
+        wi.textContent = md(dd) + " (" + DOW[dd.getDay()] + ")";
+      }
       when.appendChild(wb); when.appendChild(wi);
 
       var mid = document.createElement("div");
       mid.className = "ap-mid";
       var mb = document.createElement("b");
-      mb.textContent = (r.done >= 0 ? r.done + "개 완료 · " : "") + "+" + nf(r.pts) + " EXP";
+      mb.textContent = r.title;
       var mi = document.createElement("i");
-      mi.textContent = r.ok ? "승인 완료 · 확정 EXP에 들어갔어요" : "엄마 확인 대기 중 ⏳";
+      if (r.full) mi.textContent = "승인 완료 · 확정 EXP에 들어갔어요";
+      else if (r.approved) mi.textContent = "확정 " + nf(r.conf) + " · 나머지 " + nf(r.pts - r.conf) + " 추가 승인 대기 ⏳";
+      else mi.textContent = "엄마 확인 대기 중 ⏳";
       mid.appendChild(mb); mid.appendChild(mi);
 
       var btn = document.createElement("button");
       btn.type = "button";
-      btn.className = "ap-btn" + (r.ok ? " got" : "");
-      btn.textContent = r.ok ? "승인 취소" : "✅ 승인";
+      btn.className = "ap-btn" + (r.full ? " got" : "");
+      btn.textContent = r.full ? "승인 취소" : (r.approved ? "✅ 추가 승인" : "✅ 승인");
       btn.addEventListener("click", function(){
-        if (isApproved(r.d)) LS.del("siyun.approved." + r.d);
-        else LS.set("siyun.approved." + r.d, "1");
+        if (r.full){                       /* 승인 취소 — 확정 EXP에서 빼기 */
+          if (r.kind === "week") LS.del(apwKey(r.key));
+          else { LS.del("siyun.approved." + r.key); LS.del(apptsKey(r.key)); }
+        } else if (r.kind === "week"){      /* 위클리 승인·추가 승인 */
+          LS.set(apwKey(r.key), String(r.pts));
+        } else {                            /* 그날 승인·추가 승인 — 지금 점수만큼 */
+          LS.set("siyun.approved." + r.key, "1");
+          LS.set(apptsKey(r.key), String(r.pts));
+        }
         refresh(false);
       });
 
